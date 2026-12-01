@@ -1,0 +1,547 @@
+(() => {
+  const $ = (selector, scope = document) => scope.querySelector(selector);
+  const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+
+  const views = $$('.view');
+  const navItems = $$('.nav-item, .mobile-nav-item');
+  let toastTimer;
+  let feedIndex = 0;
+  let createTimerId = null;
+  let createSeconds = 0;
+  let commentTimerId = null;
+  let commentSeconds = 0;
+  let isRecordingComment = false;
+  let hasVoiceRecording = false;
+  let activeConversation = 'maya';
+
+  const showToast = (message) => {
+    const toast = $('#toast');
+    const text = $('#toastMessage');
+    if (!toast || !text) return;
+    text.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+  };
+
+  const setBodyLock = (locked) => {
+    document.body.style.overflow = locked ? 'hidden' : '';
+  };
+
+  const showView = (name) => {
+    views.forEach((view) => view.classList.toggle('active', view.dataset.view === name));
+    navItems.forEach((item) => {
+      const active = item.dataset.nav === name;
+      item.classList.toggle('active', active);
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
+    if (name === 'home') updateFeedCard(feedIndex);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  $$('[data-nav]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const destination = button.dataset.nav;
+      if (destination) showView(destination);
+    });
+  });
+
+  const feedCards = $$('.video-card');
+  const updateFeedCard = (nextIndex) => {
+    if (!feedCards.length) return;
+    feedIndex = (nextIndex + feedCards.length) % feedCards.length;
+    feedCards.forEach((card, index) => card.classList.toggle('active', index === feedIndex));
+    const counter = $('#feedCurrent');
+    if (counter) counter.textContent = String(feedIndex + 1).padStart(2, '0');
+  };
+
+  $('#nextVideo')?.addEventListener('click', () => updateFeedCard(feedIndex + 1));
+  $('#previousVideo')?.addEventListener('click', () => updateFeedCard(feedIndex - 1));
+  $$('.feed-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      $$('.feed-tab').forEach((item) => {
+        const active = item === tab;
+        item.classList.toggle('active', active);
+        item.setAttribute('aria-selected', String(active));
+      });
+      showToast(tab.dataset.feed === 'following' ? 'Following feed selected' : 'Your For You feed is ready');
+    });
+  });
+
+  let wheelLocked = false;
+  $('#feedStage')?.addEventListener('wheel', (event) => {
+    if (Math.abs(event.deltaY) < 20 || wheelLocked) return;
+    wheelLocked = true;
+    updateFeedCard(feedIndex + (event.deltaY > 0 ? 1 : -1));
+    setTimeout(() => { wheelLocked = false; }, 500);
+  }, { passive: true });
+
+  let touchStartY = null;
+  $('#feedStage')?.addEventListener('touchstart', (event) => {
+    touchStartY = event.changedTouches[0].clientY;
+  }, { passive: true });
+  $('#feedStage')?.addEventListener('touchend', (event) => {
+    if (touchStartY === null) return;
+    const distance = event.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(distance) > 45) updateFeedCard(feedIndex + (distance < 0 ? 1 : -1));
+    touchStartY = null;
+  }, { passive: true });
+
+  const openModal = (name) => {
+    const modal = $(`#${name}Modal`);
+    if (!modal) return;
+    modal.hidden = false;
+    setBodyLock(true);
+  };
+
+  const closeModal = (name) => {
+    const modal = $(`#${name}Modal`);
+    if (!modal) return;
+    modal.hidden = true;
+    if (name === 'comments') resetCommentRecorder();
+    if (!$$('.modal-layer:not([hidden])').length) setBodyLock(false);
+  };
+
+  $$('[data-modal]').forEach((button) => {
+    button.addEventListener('click', () => openModal(button.dataset.modal));
+  });
+  $$('[data-close]').forEach((button) => {
+    button.addEventListener('click', () => closeModal(button.dataset.close));
+  });
+
+  const activeCard = () => $('.video-card.active');
+  const setButtonIcon = (button, iconId) => {
+    const use = $('use', button);
+    if (use) use.setAttribute('href', `#${iconId}`);
+  };
+
+  const openComments = () => {
+    const card = activeCard();
+    const title = $('#commentsTitle');
+    const context = $('.comment-context');
+    if (card && title) {
+      const count = $('button[data-action="comments"] b', card)?.textContent || '436';
+      title.innerHTML = `Comments <span>${count}</span>`;
+    }
+    if (card && context) {
+      const author = card.dataset.author || 'Leila Okafor';
+      const initials = author.split(' ').map((part) => part[0]).join('').slice(0, 2);
+      const avatar = $('.avatar', context);
+      const name = $('strong', context);
+      const caption = $('small', context);
+      if (avatar) avatar.textContent = initials;
+      if (name) name.textContent = author;
+      if (caption) caption.textContent = card.dataset.caption || 'Join the conversation…';
+    }
+    openModal('comments');
+    setTimeout(() => $('#commentInput')?.focus(), 250);
+  };
+
+  const toggleFollow = (button) => {
+    const isFollowing = button.classList.toggle('following');
+    if (button.classList.contains('follow-link')) button.textContent = isFollowing ? 'Following' : '+ Follow';
+    else if (button.classList.contains('mini-follow')) button.textContent = isFollowing ? 'Following' : 'Follow';
+    else if (button.classList.contains('orbit-plus')) button.textContent = isFollowing ? '✓' : '+';
+    showToast(isFollowing ? 'You are now following this creator' : 'Creator removed from your following list');
+  };
+
+  const escapeHtml = (value) => value.replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' })[character]);
+
+  const appendTextComment = (value) => {
+    const list = $('#commentList');
+    if (!list || !value.trim()) return;
+    const article = document.createElement('article');
+    article.className = 'comment new-comment';
+    article.innerHTML = `<span class="avatar avatar-sage">AM</span><div class="comment-body"><div class="comment-meta"><strong>Amara Miles</strong><small>now</small></div><p>${escapeHtml(value.trim())}</p><div class="comment-tools"><button data-action="commentLike"><svg><use href="#icon-heart"></use></svg> 0</button><button data-action="reply">Reply</button><button data-action="commentMore"><svg><use href="#icon-more"></use></svg></button></div></div>`;
+    list.appendChild(article);
+    list.scrollTop = list.scrollHeight;
+  };
+
+  const appendVoiceComment = () => {
+    const list = $('#commentList');
+    if (!list) return;
+    const article = document.createElement('article');
+    article.className = 'comment voice-comment new-comment';
+    article.innerHTML = `<span class="avatar avatar-sage">AM</span><div class="comment-body"><div class="comment-meta"><strong>Amara Miles <span class="voice-tag">VOICE</span></strong><small>now</small></div><div class="comment-voice-player"><button class="voice-play" data-action="playVoice" aria-label="Play voice comment"><svg><use href="#icon-play"></use></svg></button><span class="voice-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="voice-duration">${formatTime(commentSeconds || 8)}</span></div><div class="comment-tools"><button data-action="commentLike"><svg><use href="#icon-heart"></use></svg> 0</button><button data-action="reply">Reply</button><button data-action="commentMore"><svg><use href="#icon-more"></use></svg></button></div></div>`;
+    list.appendChild(article);
+    list.scrollTop = list.scrollHeight;
+  };
+
+  const formatTime = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+
+  const updateCommentRecorderUI = (recording) => {
+    const bar = $('#recordingBar');
+    const mic = $('#voiceButton');
+    if (!bar || !mic) return;
+    bar.hidden = false;
+    mic.classList.toggle('recording', recording);
+    const description = bar.querySelector('span:nth-of-type(2)');
+    const done = $('#stopRecording');
+    if (description) description.textContent = recording ? 'Recording voice note' : 'Voice note ready to send';
+    if (done) done.textContent = recording ? 'Done' : 'Send';
+  };
+
+  const startCommentRecording = () => {
+    isRecordingComment = true;
+    hasVoiceRecording = false;
+    commentSeconds = 0;
+    updateCommentRecorderUI(true);
+    const time = $('#recordingTime');
+    if (time) time.textContent = formatTime(commentSeconds);
+    clearInterval(commentTimerId);
+    commentTimerId = setInterval(() => {
+      commentSeconds += 1;
+      if (time) time.textContent = formatTime(commentSeconds);
+      if (commentSeconds >= 60) stopCommentRecording();
+    }, 1000);
+    showToast('Recording your voice note…');
+  };
+
+  const stopCommentRecording = () => {
+    if (!isRecordingComment) return;
+    isRecordingComment = false;
+    hasVoiceRecording = true;
+    clearInterval(commentTimerId);
+    commentTimerId = null;
+    updateCommentRecorderUI(false);
+  };
+
+  const cancelCommentRecording = () => {
+    isRecordingComment = false;
+    hasVoiceRecording = false;
+    clearInterval(commentTimerId);
+    commentTimerId = null;
+    const bar = $('#recordingBar');
+    const mic = $('#voiceButton');
+    if (bar) bar.hidden = true;
+    if (mic) mic.classList.remove('recording');
+  };
+
+  const resetCommentRecorder = () => {
+    cancelCommentRecording();
+    commentSeconds = 0;
+    const time = $('#recordingTime');
+    if (time) time.textContent = '00:00';
+    const done = $('#stopRecording');
+    if (done) done.textContent = 'Done';
+  };
+
+  $('#voiceButton')?.addEventListener('click', () => {
+    if (isRecordingComment) stopCommentRecording();
+    else if (hasVoiceRecording) {
+      appendVoiceComment();
+      cancelCommentRecording();
+      showToast('Voice comment added to the conversation');
+    } else startCommentRecording();
+  });
+  $('#stopRecording')?.addEventListener('click', () => {
+    if (isRecordingComment) stopCommentRecording();
+    else if (hasVoiceRecording) {
+      appendVoiceComment();
+      cancelCommentRecording();
+      showToast('Voice comment added to the conversation');
+    }
+  });
+  $('#cancelRecording')?.addEventListener('click', cancelCommentRecording);
+  $('#sendComment')?.addEventListener('click', () => {
+    const input = $('#commentInput');
+    if (!input) return;
+    if (input.value.trim()) {
+      appendTextComment(input.value);
+      input.value = '';
+      showToast('Comment added to the conversation');
+    } else if (hasVoiceRecording) {
+      appendVoiceComment();
+      cancelCommentRecording();
+      showToast('Voice comment added to the conversation');
+    } else {
+      input.focus();
+    }
+  });
+  $('#commentInput')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      $('#sendComment')?.click();
+    }
+  });
+
+  const filterMosaic = () => {
+    const query = ($('#discoverSearch')?.value || '').trim().toLowerCase();
+    const selected = $('.filter-chip.active')?.dataset.discoverFilter || 'all';
+    let visible = 0;
+    $$('.mosaic-card').forEach((card) => {
+      const searchable = (card.dataset.search || '').toLowerCase();
+      const queryMatch = !query || searchable.includes(query.replace('#', ''));
+      const filterMatch = selected === 'all' || selected === 'trending' || selected === 'creators' || (selected === 'voice' && searchable.includes('voice')) || (selected === 'lagos' && searchable.includes('lagos'));
+      const show = queryMatch && filterMatch;
+      card.hidden = !show;
+      if (show) visible += 1;
+    });
+    const empty = $('#emptySearch');
+    if (empty) empty.hidden = visible !== 0;
+  };
+  $('#discoverSearch')?.addEventListener('input', filterMosaic);
+  $$('.filter-chip').forEach((chip) => chip.addEventListener('click', () => {
+    $$('.filter-chip').forEach((item) => item.classList.toggle('active', item === chip));
+    filterMosaic();
+  }));
+  $$('[data-search-fill]').forEach((button) => button.addEventListener('click', () => {
+    const input = $('#discoverSearch');
+    if (!input) return;
+    input.value = button.dataset.searchFill;
+    showView('discover');
+    filterMosaic();
+    input.focus();
+  }));
+
+  $$('.profile-tab').forEach((tab) => tab.addEventListener('click', () => {
+    $$('.profile-tab').forEach((item) => item.classList.toggle('active', item === tab));
+    const tabName = tab.dataset.profileTab;
+    showToast(tabName === 'moments' ? 'Showing your moments' : tabName === 'liked' ? 'Showing moments you liked' : 'Showing your saved moments');
+  }));
+  $$('.inbox-tab').forEach((tab) => tab.addEventListener('click', () => {
+    $$('.inbox-tab').forEach((item) => item.classList.toggle('active', item === tab));
+    showToast(`${tab.textContent.trim().replace(/\d+/g, '').trim()} view selected`);
+  }));
+
+  $$('.panel-tab').forEach((tab) => tab.addEventListener('click', () => {
+    $$('.panel-tab').forEach((item) => item.classList.toggle('active', item === tab));
+    const record = $('#recordPanel');
+    const upload = $('#uploadPanel');
+    if (record) record.hidden = tab.dataset.createPanel !== 'record';
+    if (upload) upload.hidden = tab.dataset.createPanel !== 'upload';
+  }));
+  $$('.creation-mode').forEach((mode) => mode.addEventListener('click', () => {
+    $$('.creation-mode').forEach((item) => item.classList.toggle('active', item === mode));
+    if (mode.dataset.createMode === 'photo') showToast('Photo mode selected');
+    if (mode.dataset.createMode === 'text') showToast('Text moment mode selected');
+  }));
+
+  const cameraStage = $('#cameraStage');
+  const recordButton = $('#recordButton');
+  const recordTimer = $('#recordTimer');
+  const stopCameraRecording = () => {
+    cameraStage?.classList.remove('recording');
+    clearInterval(createTimerId);
+    createTimerId = null;
+    if (recordButton) recordButton.setAttribute('aria-label', 'Start recording');
+  };
+  recordButton?.addEventListener('click', () => {
+    const recording = cameraStage.classList.toggle('recording');
+    if (recording) {
+      createSeconds = 0;
+      if (recordButton) recordButton.setAttribute('aria-label', 'Stop recording');
+      if (recordTimer) recordTimer.textContent = formatTime(createSeconds);
+      clearInterval(createTimerId);
+      createTimerId = setInterval(() => {
+        createSeconds += 1;
+        if (recordTimer) recordTimer.textContent = formatTime(createSeconds);
+        if (createSeconds >= 60) stopCameraRecording();
+      }, 1000);
+      showToast('Recording started — tap again to finish');
+    } else {
+      stopCameraRecording();
+      showToast('Moment captured. Continue to edit it.');
+    }
+  });
+  $('#galleryButton')?.addEventListener('click', () => $('#mediaUpload')?.click());
+  $('#mediaUpload')?.addEventListener('change', (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const preview = $('#uploadPreview');
+    const name = $('#uploadName');
+    const continueButton = $('#uploadContinue');
+    if (preview) preview.hidden = false;
+    if (name) name.textContent = file.name;
+    if (continueButton) continueButton.disabled = false;
+    if (cameraStage && file.type.startsWith('image/')) {
+      const url = URL.createObjectURL(file);
+      cameraStage.querySelector('.camera-art').style.backgroundImage = `linear-gradient(180deg, rgba(8,12,20,.05), rgba(8,12,20,.4)), url("${url}")`;
+      cameraStage.querySelector('.camera-art').style.backgroundSize = 'cover';
+      cameraStage.querySelector('.camera-art').style.backgroundPosition = 'center';
+      $$('.camera-art > *').forEach((item) => { item.style.opacity = '.25'; });
+    }
+    showToast(`${file.name} is ready to edit`);
+  });
+  $('#clearUpload')?.addEventListener('click', () => {
+    const input = $('#mediaUpload');
+    const preview = $('#uploadPreview');
+    const continueButton = $('#uploadContinue');
+    if (input) input.value = '';
+    if (preview) preview.hidden = true;
+    if (continueButton) continueButton.disabled = true;
+  });
+  $('#uploadContinue')?.addEventListener('click', () => showToast('Editor preview is ready for your upload'));
+  $('#openEditor')?.addEventListener('click', () => showToast('Editor preview opened — add a caption when you are ready'));
+  $$('.prompt-item').forEach((prompt) => prompt.addEventListener('click', () => showToast(`Prompt selected: ${prompt.dataset.prompt}`)));
+
+  const appendMessage = (text) => {
+    const messages = $('#chatMessages');
+    if (!messages || !text.trim()) return;
+    const message = document.createElement('div');
+    message.className = 'message sent';
+    message.innerHTML = `<div><p>${escapeHtml(text.trim())}</p><small>now <svg><use href="#icon-check-double"></use></svg></small></div>`;
+    messages.appendChild(message);
+    messages.scrollTop = messages.scrollHeight;
+  };
+  $('#sendMessage')?.addEventListener('click', () => {
+    const input = $('#chatInput');
+    if (input?.value.trim()) {
+      appendMessage(input.value);
+      input.value = '';
+      showToast('Message sent');
+    }
+  });
+  $('#chatInput')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      $('#sendMessage')?.click();
+    }
+  });
+  $$('.conversation').forEach((conversation) => conversation.addEventListener('click', () => {
+    $$('.conversation').forEach((item) => item.classList.toggle('active', item === conversation));
+    activeConversation = conversation.dataset.conversation;
+    if (activeConversation !== 'maya') showToast('Conversation preview selected');
+  }));
+
+  const setAuthMode = (mode) => {
+    $$('.auth-switch-button').forEach((button) => button.classList.toggle('active', button.dataset.authMode === mode));
+    const title = $('#authTitle');
+    const submit = $('#authSubmitText');
+    const eyebrow = $('.auth-form > .eyebrow');
+    if (mode === 'signup') {
+      if (eyebrow) eyebrow.textContent = 'JOIN THE COMMUNITY';
+      if (title) title.innerHTML = 'Make room for<br /><em>what matters.</em>';
+      if (submit) submit.textContent = 'Create my account';
+    } else {
+      if (eyebrow) eyebrow.textContent = 'WELCOME BACK';
+      if (title) title.innerHTML = 'Make room for<br /><em>what matters.</em>';
+      if (submit) submit.textContent = 'Log in to Hi Time';
+    }
+  };
+  $$('.auth-switch-button').forEach((button) => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
+  $('#authForm')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    closeModal('auth');
+    showToast('Welcome to your Hi Time');
+  });
+
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-action]');
+    if (!target) return;
+    const action = target.dataset.action;
+    switch (action) {
+      case 'comments': openComments(); break;
+      case 'like': {
+        target.classList.toggle('liked');
+        const count = target.querySelector('b');
+        if (count && target.classList.contains('liked')) count.textContent = '18.5k';
+        showToast(target.classList.contains('liked') ? 'Added to your likes' : 'Removed from your likes');
+        break;
+      }
+      case 'save':
+        target.classList.toggle('saved');
+        showToast(target.classList.contains('saved') ? 'Saved to your moments' : 'Removed from saved moments');
+        break;
+      case 'follow': toggleFollow(target); break;
+      case 'share':
+      case 'shareProfile':
+        if (navigator.clipboard && action === 'shareProfile') navigator.clipboard.writeText(window.location.href).catch(() => {});
+        showToast(action === 'shareProfile' ? 'Profile link copied to clipboard' : 'Share options are ready');
+        break;
+      case 'mute':
+        target.classList.toggle('muted');
+        setButtonIcon(target, target.classList.contains('muted') ? 'icon-volume' : 'icon-volume');
+        showToast(target.classList.contains('muted') ? 'Sound muted' : 'Sound on');
+        break;
+      case 'author':
+        showView('profile');
+        showToast('Creator profile preview');
+        break;
+      case 'browse':
+        showView('discover');
+        break;
+      case 'openMoment':
+        closeModal('comments');
+        showView('home');
+        showToast('Opening moment in your feed');
+        break;
+      case 'more':
+      case 'commentMore':
+        showToast('More options are coming to the prototype');
+        break;
+      case 'commentLike':
+        target.classList.toggle('liked');
+        showToast(target.classList.contains('liked') ? 'Comment liked' : 'Like removed');
+        break;
+      case 'reply': {
+        const input = $('#commentInput');
+        const author = target.closest('.comment')?.querySelector('.comment-meta strong')?.textContent || 'them';
+        if (input) { input.value = `@${author.replace(/\s+VOICE/, '')} `; input.focus(); }
+        break;
+      }
+      case 'emoji': {
+        const input = $('#commentInput');
+        if (input) { input.value += ' ✦'; input.focus(); }
+        break;
+      }
+      case 'playVoice':
+        target.classList.toggle('playing');
+        showToast(target.classList.contains('playing') ? 'Playing voice note' : 'Voice note paused');
+        break;
+      case 'compose':
+        showView('inbox');
+        setTimeout(() => $('#chatInput')?.focus(), 150);
+        showToast('Start a new conversation');
+        break;
+      case 'attach':
+        showToast('Media picker opened');
+        break;
+      case 'chatVoice':
+        showToast('Voice message recording is ready');
+        break;
+      case 'flipCamera':
+        showToast('Camera flipped');
+        break;
+      case 'flash':
+        target.classList.toggle('active');
+        showToast(target.classList.contains('active') ? 'Flash on' : 'Flash off');
+        break;
+      case 'timer':
+        showToast('3 second timer selected');
+        break;
+      case 'editProfile':
+        closeModal('settings');
+        showToast('Profile editor is ready for your details');
+        break;
+      case 'analytics':
+        showToast('Analytics preview: 24% more profile visits this week');
+        break;
+      case 'logout':
+        closeModal('settings');
+        openModal('auth');
+        setAuthMode('login');
+        break;
+      default: break;
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      showView('discover');
+      $('#discoverSearch')?.focus();
+    }
+    if (event.key === 'Escape') {
+      ['comments', 'auth', 'settings'].forEach((name) => {
+        const modal = $(`#${name}Modal`);
+        if (modal && !modal.hidden) closeModal(name);
+      });
+    }
+    if (event.key === 'ArrowDown' && $('#homeView')?.classList.contains('active')) updateFeedCard(feedIndex + 1);
+    if (event.key === 'ArrowUp' && $('#homeView')?.classList.contains('active')) updateFeedCard(feedIndex - 1);
+  });
+
+  updateFeedCard(0);
+})();

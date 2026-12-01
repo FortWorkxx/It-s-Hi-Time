@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#080808" />
+  <meta name="description" content="Hi Time — discover, create and connect through your moments." />
+  <title>Hi Time — Your moments, in motion</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <button class="brand brand-button" data-nav="home" aria-label="Go to Hi Time home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="brand-name">Hi <strong>Time</strong></span>
+      </button>
+
+      <div class="sidebar-intro">
+        <span class="eyebrow">YOUR MOMENTS</span>
+        <p>Discover the rhythm<br />of your community.</p>
+      </div>
+
+      <nav class="main-nav" id="primaryNav">
+        <button class="nav-item active" data-nav="home" aria-current="page">
+          <span class="nav-icon"><svg><use href="#icon-home"></use></svg></span><span>Home</span>
+        </button>
+        <button class="nav-item" data-nav="discover">
+          <span class="nav-icon"><svg><use href="#icon-compass"></use></svg></span><span>Discover</span>
+        </button>
+        <button class="nav-item nav-create" data-nav="create">
+          <span class="nav-icon"><svg><use href="#icon-plus"></use></svg></span><span>Create</span><span class="nav-pill">NEW</span>
+        </button>
+        <button class="nav-item" data-nav="inbox">
+          <span class="nav-icon"><svg><use href="#icon-inbox"></use></svg></span><span>Inbox</span><span class="notification-dot"></span>
+        </button>
+        <button class="nav-item" data-nav="profile">
+          <span class="nav-icon"><svg><use href="#icon-user"></use></svg></span><span>Profile</span>
+        </button>
+      </nav>
+
+      <button class="create-cta" data-nav="create">
+        <span class="cta-icon"><svg><use href="#icon-plus"></use></svg></span>
+        <span><strong>Share a moment</strong><small>Turn now into a memory</small></span>
+        <svg class="cta-arrow"><use href="#icon-arrow-up-right"></use></svg>
+      </button>
+
+      <div class="sidebar-bottom">
+        <button class="mini-profile" data-nav="profile">
+          <span class="avatar avatar-sage">AM</span>
+          <span class="mini-profile-copy"><strong>Amara Miles</strong><small>@amaramiles</small></span>
+          <svg><use href="#icon-more"></use></svg>
+        </button>
+        <button class="sidebar-link" data-modal="settings"><svg><use href="#icon-settings"></use></svg><span>Settings</span></button>
+        <p class="copyright">HI TIME · BETA 01</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="mobile-header">
+        <button class="brand brand-button" data-nav="home" aria-label="Go to Hi Time home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="brand-name">Hi <strong>Time</strong></span>
+        </button>
+        <div class="mobile-header-actions">
+          <button class="icon-button subtle" data-nav="inbox" aria-label="Open inbox"><svg><use href="#icon-bell"></use></svg><span class="notification-dot"></span></button>
+          <button class="avatar avatar-sage" data-nav="profile" aria-label="Open profile">AM</button>
+        </div>
+      </header>
+
+      <div class="views">
+        <section class="view active" id="homeView" data-view="home">
+          <div class="view-header home-header">
+            <div>
+              <span class="eyebrow">MONDAY · 9:41 AM</span>
+              <h1>Made for your <em>time.</em></h1>
+            </div>
+            <div class="header-actions">
+              <button class="icon-button" data-nav="discover" aria-label="Search and discover"><svg><use href="#icon-search"></use></svg></button>
+              <button class="icon-button has-notification" data-nav="inbox" aria-label="Open notifications"><svg><use href="#icon-bell"></use></svg><span class="notification-dot"></span></button>
+            </div>
+          </div>
+
+          <div class="feed-tabs" role="tablist" aria-label="Feed type">
+            <button class="feed-tab active" data-feed="for-you" role="tab" aria-selected="true">For You <span>12</span></button>
+            <button class="feed-tab" data-feed="following" role="tab" aria-selected="false">Following</button>
+            <span class="tab-rule"></span>
+          </div>
+
+          <div class="home-layout">
+            <div class="feed-column">
+              <div class="feed-stage" id="feedStage" aria-live="polite">
+                <article class="video-card active" data-feed-card="0" data-author="Leila Okafor" data-handle="leilao" data-caption="Soft mornings, strong coffee, and a little room to begin again." data-tags="#slowmornings #lagoslife">
+                  <div class="video-art scene-dawn" role="img" aria-label="Abstract golden sunrise over a quiet city">
+                    <div class="scene-grain"></div>
+                    <div class="dawn-sun"></div>
+                    <div class="dawn-horizon"></div>
+                    <div class="dawn-building dawn-building-a"></div><div class="dawn-building dawn-building-b"></div><div class="dawn-building dawn-building-c"></div>
+                    <span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span>
+                    <span class="scene-label">MORNING NOTES <b>01</b></span>
+                  </div>
+                  <div class="video-vignette"></div>
+                  <div class="video-topline"><span class="live-signal"><i></i> ORIGINAL</span><button class="video-more" data-action="more" aria-label="More options"><svg><use href="#icon-more"></use></svg></button></div>
+                  <div class="video-caption">
+                    <div class="creator-line"><button class="avatar avatar-coral avatar-small" data-action="author">LO</button><button class="creator-name" data-action="author">Leila Okafor</button><button class="follow-link" data-action="follow">+ Follow</button></div>
+                    <p>Soft mornings, strong coffee, and a little room to begin again.</p>
+                    <div class="tag-line"><span>#slowmornings</span><span>#lagoslife</span></div>
+                    <div class="audio-line"><svg><use href="#icon-music"></use></svg><span>Original sound · Leila Okafor</span><span class="equalizer"><i></i><i></i><i></i><i></i></span></div>
+                  </div>
+                  <div class="video-actions" aria-label="Video actions">
+                    <button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>18.4k</b></button>
+                    <button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>436</b></button>
+                    <button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button>
+                    <button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button>
+                    <button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button>
+                  </div>
+                </article>
+
+                <article class="video-card" data-feed-card="1" data-author="Kai Mensah" data-handle="kaimensah" data-caption="There is a whole world in the details we usually walk past." data-tags="#streetstories #watchclosely">
+                  <div class="video-art scene-midnight" role="img" aria-label="Abstract cobalt night scene with a bright moon">
+                    <div class="scene-stars"></div><div class="moon-ring"></div><div class="midnight-moon"></div><div class="midnight-road"></div><div class="midnight-lamp"></div><div class="midnight-person"></div>
+                    <span class="scene-location"><svg><use href="#icon-pin"></use></svg> Accra, GH</span>
+                    <span class="scene-label">CITY STUDIES <b>02</b></span>
+                  </div>
+                  <div class="video-vignette"></div>
+                  <div class="video-topline"><span class="live-signal"><i></i> ORIGINAL</span><button class="video-more" data-action="more" aria-label="More options"><svg><use href="#icon-more"></use></svg></button></div>
+                  <div class="video-caption"><div class="creator-line"><button class="avatar avatar-blue avatar-small" data-action="author">KM</button><button class="creator-name" data-action="author">Kai Mensah</button><button class="follow-link" data-action="follow">+ Follow</button></div><p>There is a whole world in the details we usually walk past.</p><div class="tag-line"><span>#streetstories</span><span>#watchclosely</span></div><div class="audio-line"><svg><use href="#icon-music"></use></svg><span>Night walk · Kai Mensah</span><span class="equalizer"><i></i><i></i><i></i></span></div></div>
+                  <div class="video-actions"><button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>9.8k</b></button><button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>182</b></button><button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button><button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button><button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button></div>
+                </article>
+
+                <article class="video-card" data-feed-card="2" data-author="Nia Rowe" data-handle="niarowe" data-caption="A reminder to take the long way home once in a while." data-tags="#weekendritual #findyourpace">
+                  <div class="video-art scene-coast" role="img" aria-label="Abstract blue ocean and warm horizon">
+                    <div class="coast-sun"></div><div class="coast-wave coast-wave-one"></div><div class="coast-wave coast-wave-two"></div><div class="coast-wave coast-wave-three"></div><div class="coast-dune"></div>
+                    <span class="scene-location"><svg><use href="#icon-pin"></use></svg> Zanzibar, TZ</span><span class="scene-label">WIDE OPEN <b>03</b></span>
+                  </div>
+                  <div class="video-vignette"></div><div class="video-topline"><span class="live-signal"><i></i> ORIGINAL</span><button class="video-more" data-action="more" aria-label="More options"><svg><use href="#icon-more"></use></svg></button></div>
+                  <div class="video-caption"><div class="creator-line"><button class="avatar avatar-lilac avatar-small" data-action="author">NR</button><button class="creator-name" data-action="author">Nia Rowe</button><button class="follow-link" data-action="follow">+ Follow</button></div><p>A reminder to take the long way home once in a while.</p><div class="tag-line"><span>#weekendritual</span><span>#findyourpace</span></div><div class="audio-line"><svg><use href="#icon-music"></use></svg><span>Blue hour · Nia Rowe</span><span class="equalizer"><i></i><i></i><i></i><i></i></span></div></div>
+                  <div class="video-actions"><button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>24.1k</b></button><button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>611</b></button><button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button><button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button><button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button></div>
+                </article>
+              </div>
+              <div class="feed-controls"><button class="feed-control" id="previousVideo" aria-label="Previous video"><svg><use href="#icon-chevron-up"></use></svg></button><div class="feed-counter"><strong id="feedCurrent">01</strong><span>/ 03</span></div><button class="feed-control" id="nextVideo" aria-label="Next video"><svg><use href="#icon-chevron-down"></use></svg></button><span class="feed-hint"><svg><use href="#icon-swipe"></use></svg> Scroll to explore</span></div>
+            </div>
+
+            <aside class="home-sidebar">
+              <div class="side-section">
+                <div class="section-heading"><div><span class="eyebrow">KEEP EXPLORING</span><h2>In your orbit</h2></div><button class="text-button" data-nav="discover">See all <svg><use href="#icon-arrow-up-right"></use></svg></button></div>
+                <div class="orbit-list">
+                  <button class="orbit-item" data-action="author"><span class="avatar avatar-blue">KM</span><span><strong>Kai Mensah</strong><small>Street stories</small></span><span class="orbit-plus">+</span></button>
+                  <button class="orbit-item" data-action="author"><span class="avatar avatar-lilac">NR</span><span><strong>Nia Rowe</strong><small>24.1k new likes</small></span><span class="orbit-plus">+</span></button>
+                  <button class="orbit-item" data-action="author"><span class="avatar avatar-peach">DS</span><span><strong>David Sunday</strong><small>Live in 12 min</small></span><span class="orbit-plus live">●</span></button>
+                </div>
+              </div>
+              <div class="signature-card">
+                <div class="signature-top"><span class="mini-label"><span class="gold-dot"></span> THE HI TIME NOTE</span><svg><use href="#icon-wave"></use></svg></div>
+                <h3>Say it with<br /><em>your voice.</em></h3>
+                <p>Leave a voice note on any comment. Some moments sound better out loud.</p>
+                <button class="signature-link" data-action="comments">Try voice comments <svg><use href="#icon-arrow-up-right"></use></svg></button>
+                <div class="signature-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              </div>
+              <div class="side-tip"><span class="tip-icon"><svg><use href="#icon-sparkle"></use></svg></span><span><strong>Small reminder</strong><br />Your attention is your most valuable time.</span></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="discoverView" data-view="discover">
+          <div class="view-header discover-header"><div><span class="eyebrow">FIND YOUR NEXT MOMENT</span><h1>Discover <em>more.</em></h1></div><button class="icon-button" data-modal="settings" aria-label="Open settings"><svg><use href="#icon-sliders"></use></svg></button></div>
+          <div class="discover-search"><svg><use href="#icon-search"></use></svg><input id="discoverSearch" type="search" placeholder="Search people, moments or hashtags" autocomplete="off" /><kbd>⌘ K</kbd></div>
+          <div class="discover-chips" role="tablist" aria-label="Discover categories"><button class="filter-chip active" data-discover-filter="all">For you</button><button class="filter-chip" data-discover-filter="trending">Trending</button><button class="filter-chip" data-discover-filter="creators">Creators</button><button class="filter-chip" data-discover-filter="voice">Voice notes</button><button class="filter-chip" data-discover-filter="lagos">Near you</button></div>
+          <div class="discover-layout">
+            <div class="discover-main">
+              <div class="discover-spotlight"><div class="spotlight-copy"><span class="mini-label"><span class="gold-dot"></span> TRENDING NOW</span><h2>Find the<br /><em>good stuff.</em></h2><p>Fresh perspectives, conversations and creative sparks from across the Hi Time community.</p><button class="outline-button" data-action="browse">Explore the feed <svg><use href="#icon-arrow-up-right"></use></svg></button></div><div class="spotlight-art"><div class="spotlight-orb"></div><div class="spotlight-line line-one"></div><div class="spotlight-line line-two"></div><div class="spotlight-card-note"><span>#01</span><strong>THE<br />EVERYDAY</strong><small>is worth noticing</small></div></div></div>
+              <div class="section-heading discover-section-heading"><div><span class="eyebrow">CURATED FOR YOU</span><h2>Moments to pause on</h2></div><button class="text-button" data-action="browse">View all <svg><use href="#icon-arrow-up-right"></use></svg></button></div>
+              <div class="mosaic-grid" id="mosaicGrid">
+                <button class="mosaic-card mosaic-tall" data-search="slow mornings coffee lagos life leila okafor lifestyle" data-action="openMoment"><span class="mosaic-art mosaic-sunrise"><i></i><b></b></span><span class="mosaic-meta"><strong>Morning, slowly</strong><small>by Leila Okafor · 18.4k likes</small></span></button>
+                <button class="mosaic-card" data-search="design studio making things creative maya adeyemi" data-action="openMoment"><span class="mosaic-art mosaic-studio"><i></i><b></b></span><span class="mosaic-meta"><strong>Making space</strong><small>by Maya Adeyemi · 9.2k likes</small></span></button>
+                <button class="mosaic-card" data-search="city night street stories kai mensah accra" data-action="openMoment"><span class="mosaic-art mosaic-night"><i></i><b></b></span><span class="mosaic-meta"><strong>After the rain</strong><small>by Kai Mensah · 7.6k likes</small></span></button>
+                <button class="mosaic-card" data-search="voice notes conversations talk out loud community" data-action="openMoment"><span class="mosaic-art mosaic-voice"><i></i><b></b></span><span class="mosaic-meta"><strong>Say it out loud</strong><small>Voice note · 01:04</small></span></button>
+                <button class="mosaic-card" data-search="weekend ritual coast ocean nia rowe zanzibar" data-action="openMoment"><span class="mosaic-art mosaic-coast"><i></i><b></b></span><span class="mosaic-meta"><strong>Wide open</strong><small>by Nia Rowe · 24.1k likes</small></span></button>
+                <button class="mosaic-card" data-search="food table dinner friends community home" data-action="openMoment"><span class="mosaic-art mosaic-table"><i></i><b></b></span><span class="mosaic-meta"><strong>Come to the table</strong><small>by Tola Eze · 4.8k likes</small></span></button>
+              </div>
+              <p class="empty-search" id="emptySearch" hidden>No moments match that search yet. Try a different word.</p>
+            </div>
+            <aside class="discover-sidebar"><div class="trend-card"><div class="section-heading"><div><span class="eyebrow">WHAT'S MOVING</span><h2>Trending now</h2></div><button class="icon-button tiny" aria-label="More trending options"><svg><use href="#icon-more"></use></svg></button></div><div class="trend-list"><button class="trend-row" data-search-fill="#slowmornings"><span class="trend-number">01</span><span><strong>#slowmornings</strong><small>12.8k moments</small></span><svg><use href="#icon-arrow-up-right"></use></svg></button><button class="trend-row" data-search-fill="#voicecheck"><span class="trend-number">02</span><span><strong>#voicecheck</strong><small>8.4k moments</small></span><svg><use href="#icon-arrow-up-right"></use></svg></button><button class="trend-row" data-search-fill="#madebyme"><span class="trend-number">03</span><span><strong>#madebyme</strong><small>5.9k moments</small></span><svg><use href="#icon-arrow-up-right"></use></svg></button><button class="trend-row" data-search-fill="#sundayreset"><span class="trend-number">04</span><span><strong>#sundayreset</strong><small>4.1k moments</small></span><svg><use href="#icon-arrow-up-right"></use></svg></button></div></div><div class="creator-card"><div class="section-heading"><div><span class="eyebrow">CREATORS TO KNOW</span><h2>Worth a follow</h2></div><button class="text-button">All <svg><use href="#icon-arrow-up-right"></use></svg></button></div><div class="creator-row"><span class="avatar avatar-peach">DS</span><span><strong>David Sunday</strong><small>@davidsunday</small></span><button class="mini-follow" data-action="follow">Follow</button></div><div class="creator-row"><span class="avatar avatar-sage">TA</span><span><strong>Teni Adebayo</strong><small>@teni.a</small></span><button class="mini-follow" data-action="follow">Follow</button></div><div class="creator-row"><span class="avatar avatar-coral">OE</span><span><strong>Ola Eniola</strong><small>@ola.builds</small></span><button class="mini-follow" data-action="follow">Follow</button></div></div></aside>
+          </div>
+        </section>
+
+        <section class="view" id="createView" data-view="create">
+          <div class="view-header"><div><span class="eyebrow">MAKE SOMETHING OF NOW</span><h1>Create a <em>moment.</em></h1></div><button class="icon-button" data-modal="settings" aria-label="Open settings"><svg><use href="#icon-sliders"></use></svg></button></div>
+          <div class="create-layout">
+            <div class="creation-preview">
+              <div class="camera-stage" id="cameraStage"><div class="camera-art"><div class="camera-glow"></div><div class="camera-sun"></div><div class="camera-arch"></div><span class="camera-watermark">HI TIME</span><span class="camera-tip"><svg><use href="#icon-sparkle"></use></svg> Your camera preview</span></div><div class="camera-topbar"><span class="record-quality">1080P <i></i></span><button class="camera-icon" data-action="flipCamera" aria-label="Flip camera"><svg><use href="#icon-switch"></use></svg></button><button class="camera-icon" data-action="flash" aria-label="Toggle flash"><svg><use href="#icon-flash"></use></svg></button></div><div class="camera-bottom"><button class="gallery-button" id="galleryButton" aria-label="Choose from gallery"><span><svg><use href="#icon-image"></use></svg></span><small>Gallery</small></button><button class="record-button" id="recordButton" aria-label="Start recording"><span></span></button><button class="camera-side-button" data-action="timer" aria-label="Set timer"><span>3s</span><small>Timer</small></button></div><div class="record-timer" id="recordTimer">00:00</div></div>
+              <div class="creation-modes"><button class="creation-mode active" data-create-mode="camera"><svg><use href="#icon-video"></use></svg> Video</button><button class="creation-mode" data-create-mode="photo"><svg><use href="#icon-image"></use></svg> Photo</button><button class="creation-mode" data-create-mode="text"><svg><use href="#icon-type"></use></svg> Text</button></div>
+            </div>
+            <div class="create-panel"><div class="create-panel-tabs"><button class="panel-tab active" data-create-panel="record">Record</button><button class="panel-tab" data-create-panel="upload">Upload</button></div><div class="create-panel-content" id="recordPanel"><div class="panel-intro"><span class="mini-label"><span class="gold-dot"></span> START WITH A SPARK</span><h2>What will you<br /><em>share today?</em></h2><p>Capture a small moment, a big thought, or something in between.</p></div><div class="prompt-list"><button class="prompt-item" data-prompt="A small joy I noticed today…"><span class="prompt-number">01</span><span>A small joy I noticed today…</span><svg><use href="#icon-arrow-up-right"></use></svg></button><button class="prompt-item" data-prompt="A place I want you to see…"><span class="prompt-number">02</span><span>A place I want you to see…</span><svg><use href="#icon-arrow-up-right"></use></svg></button><button class="prompt-item" data-prompt="Something I am learning…"><span class="prompt-number">03</span><span>Something I am learning…</span><svg><use href="#icon-arrow-up-right"></use></svg></button></div><div class="creation-note"><span class="note-icon"><svg><use href="#icon-mic"></use></svg></span><span><strong>Make room for voices</strong><small>People can reply to your moment with a voice note.</small></span><label class="toggle"><input type="checkbox" checked /><span></span></label></div><button class="primary-button full" id="openEditor">Continue to editor <svg><use href="#icon-arrow-right"></use></svg></button></div><div class="create-panel-content" id="uploadPanel" hidden><div class="panel-intro"><span class="mini-label"><span class="gold-dot"></span> FROM YOUR LIBRARY</span><h2>Bring a moment<br /><em>to life.</em></h2><p>Choose a photo or video from your device to start editing.</p></div><label class="upload-drop" for="mediaUpload"><span class="upload-icon"><svg><use href="#icon-upload"></use></svg></span><strong>Choose from gallery</strong><small>MP4, MOV, JPG or PNG · up to 100 MB</small><input type="file" id="mediaUpload" accept="video/*,image/*" /></label><div class="upload-preview" id="uploadPreview" hidden><span id="uploadName">selected-file.mp4</span><button id="clearUpload" aria-label="Remove selected file"><svg><use href="#icon-x"></use></svg></button></div><button class="primary-button full" id="uploadContinue" disabled>Continue to editor <svg><use href="#icon-arrow-right"></use></svg></button></div></div>
+          </div>
+          <div class="create-footer"><span><svg><use href="#icon-shield"></use></svg> You control who sees your content.</span><button class="text-button" data-modal="settings">Review privacy settings <svg><use href="#icon-arrow-up-right"></use></svg></button></div>
+        </section>
+
+        <section class="view" id="inboxView" data-view="inbox">
+          <div class="view-header"><div><span class="eyebrow">STAY IN THE LOOP</span><h1>Your <em>inbox.</em></h1></div><div class="header-actions"><button class="icon-button" data-action="compose" aria-label="New message"><svg><use href="#icon-edit"></use></svg></button><button class="icon-button" data-modal="settings" aria-label="Open settings"><svg><use href="#icon-sliders"></use></svg></button></div></div>
+          <div class="inbox-tabs"><button class="inbox-tab active" data-inbox-tab="all">All <span>3</span></button><button class="inbox-tab" data-inbox-tab="messages">Messages</button><button class="inbox-tab" data-inbox-tab="activity">Activity <span class="gold-count">8</span></button></div>
+          <div class="inbox-layout"><aside class="conversation-list"><div class="list-heading"><span>Recent</span><button class="text-button" data-action="compose">New message <svg><use href="#icon-plus"></use></svg></button></div><button class="conversation active" data-conversation="maya"><span class="avatar avatar-lilac avatar-online">MA<i></i></span><span class="conversation-copy"><strong>Maya Adeyemi</strong><span>That voice note made my day ✨</span></span><span class="conversation-meta"><small>9:32</small><i></i></span></button><button class="conversation" data-conversation="david"><span class="avatar avatar-peach">DS</span><span class="conversation-copy"><strong>David Sunday</strong><span>Shared a moment with you</span></span><span class="conversation-meta"><small>Yesterday</small></span></button><button class="conversation" data-conversation="circle"><span class="avatar avatar-group"><i>LO</i><i>NR</i><i>KM</i></span><span class="conversation-copy"><strong>Weekend circle</strong><span>Leila: See you there!</span></span><span class="conversation-meta"><small>Sun</small></span></button><button class="conversation" data-conversation="tola"><span class="avatar avatar-sage">TE</span><span class="conversation-copy"><strong>Tola Eze</strong><span>Liked your moment</span></span><span class="conversation-meta"><small>Sat</small></span></button></aside><section class="chat-panel"><div class="chat-header"><div class="chat-person"><span class="avatar avatar-lilac avatar-online">MA<i></i></span><span><strong>Maya Adeyemi</strong><small><i></i> Active now</small></span></div><div class="chat-header-actions"><button class="icon-button tiny" aria-label="Start voice call"><svg><use href="#icon-phone"></use></svg></button><button class="icon-button tiny" aria-label="More conversation options"><svg><use href="#icon-more"></use></svg></button></div></div><div class="chat-messages" id="chatMessages"><div class="day-divider"><span>Today</span></div><div class="message received"><span class="message-avatar avatar avatar-lilac">MA</span><div><p>Hey Amara! I listened to your new voice note — that was such a beautiful way to put it.</p><small>9:28 AM</small></div></div><div class="message sent"><div><p>Thank you! I am finding my way back to little moments lately.</p><small>9:30 AM <svg><use href="#icon-check-double"></use></svg></small></div></div><div class="shared-moment"><div class="shared-art scene-dawn"><div class="dawn-sun"></div><div class="dawn-horizon"></div></div><div><span>SHARED MOMENT</span><strong>Morning, slowly</strong><small>Leila Okafor · 0:42</small></div><button data-action="openMoment" aria-label="Play shared moment"><svg><use href="#icon-play"></use></svg></button></div><div class="message received"><span class="message-avatar avatar avatar-lilac">MA</span><div><div class="voice-message"><button class="voice-play" data-action="playVoice" aria-label="Play voice note"><svg><use href="#icon-play"></use></svg></button><span class="mini-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>0:18</strong></div><small>9:32 AM</small></div></div></div><div class="chat-composer"><button class="icon-button subtle" data-action="attach" aria-label="Attach media"><svg><use href="#icon-paperclip"></use></svg></button><input id="chatInput" type="text" placeholder="Write a message…" /><button class="composer-mic" data-action="chatVoice" aria-label="Send a voice note"><svg><use href="#icon-mic"></use></svg></button><button class="send-button" id="sendMessage" aria-label="Send message"><svg><use href="#icon-send"></use></svg></button></div></section></div>
+          <div class="inbox-bottom-note"><svg><use href="#icon-lock"></use></svg> Your conversations are private and secure.</div>
+        </section>
+
+        <section class="view" id="profileView" data-view="profile">
+          <div class="view-header"><div><span class="eyebrow">YOUR WORLD, IN ONE PLACE</span><h1>Profile <em>space.</em></h1></div><div class="header-actions"><button class="icon-button" data-modal="settings" aria-label="Open settings"><svg><use href="#icon-settings"></use></svg></button><button class="icon-button" data-action="shareProfile" aria-label="Share profile"><svg><use href="#icon-share"></use></svg></button></div></div>
+          <div class="profile-hero"><div class="profile-identity"><span class="profile-avatar avatar avatar-sage">AM</span><div><span class="verified-line"><h2>Amara Miles</h2><span class="verified-badge"><svg><use href="#icon-check"></use></svg></span></span><p>@amaramiles</p><span class="profile-location"><svg><use href="#icon-pin"></use></svg> Lagos, Nigeria · Joined 2025</span></div></div><div class="profile-actions"><button class="outline-button" data-action="editProfile"><svg><use href="#icon-edit"></use></svg> Edit profile</button><button class="icon-button" data-action="more" aria-label="More profile options"><svg><use href="#icon-more"></use></svg></button></div><p class="profile-bio">Collecting small joys and making space for better conversations. ✦</p><div class="profile-stats"><div><strong>248</strong><span>Following</span></div><div><strong>12.8k</strong><span>Followers</span></div><div><strong>86.4k</strong><span>Likes</span></div><div><strong>42</strong><span>Moments</span></div></div></div>
+          <div class="profile-content"><div class="profile-tabs"><button class="profile-tab active" data-profile-tab="moments"><svg><use href="#icon-grid"></use></svg> Moments</button><button class="profile-tab" data-profile-tab="liked"><svg><use href="#icon-heart"></use></svg> Liked</button><button class="profile-tab" data-profile-tab="saved"><svg><use href="#icon-bookmark"></use></svg> Saved</button><span class="profile-tab-rule"></span></div><div class="profile-grid" id="profileGrid"><button class="profile-tile tile-one" data-action="openMoment"><span class="tile-play"><svg><use href="#icon-play"></use></svg></span><span class="tile-stat"><svg><use href="#icon-heart"></use></svg> 18.4k</span></button><button class="profile-tile tile-two" data-action="openMoment"><span class="tile-play"><svg><use href="#icon-play"></use></svg></span><span class="tile-stat"><svg><use href="#icon-heart"></use></svg> 12.1k</span></button><button class="profile-tile tile-three" data-action="openMoment"><span class="tile-play"><svg><use href="#icon-play"></use></svg></span><span class="tile-stat"><svg><use href="#icon-heart"></use></svg> 9.7k</span></button><button class="profile-tile tile-four" data-action="openMoment"><span class="tile-play"><svg><use href="#icon-play"></use></svg></span><span class="tile-stat"><svg><use href="#icon-heart"></use></svg> 6.2k</span></button><button class="profile-tile tile-five" data-action="openMoment"><span class="tile-play"><svg><use href="#icon-play"></use></svg></span><span class="tile-stat"><svg><use href="#icon-heart"></use></svg> 4.9k</span></button><button class="profile-tile tile-six" data-action="openMoment"><span class="tile-play"><svg><use href="#icon-play"></use></svg></span><span class="tile-stat"><svg><use href="#icon-heart"></use></svg> 3.8k</span></button></div></div>
+          <div class="analytics-strip"><span class="analytics-icon"><svg><use href="#icon-chart"></use></svg></span><span><strong>Creator analytics</strong><small>See how your moments are resonating.</small></span><button class="text-button" data-action="analytics">View insights <svg><use href="#icon-arrow-up-right"></use></svg></button></div>
+        </section>
+      </div>
+    </main>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <button class="mobile-nav-item active" data-nav="home" aria-current="page"><svg><use href="#icon-home"></use></svg><span>Home</span></button>
+      <button class="mobile-nav-item" data-nav="discover"><svg><use href="#icon-compass"></use></svg><span>Discover</span></button>
+      <button class="mobile-nav-item mobile-nav-create" data-nav="create" aria-label="Create a moment"><span><svg><use href="#icon-plus"></use></svg></span></button>
+      <button class="mobile-nav-item" data-nav="inbox"><svg><use href="#icon-inbox"></use></svg><span>Inbox<i></i></span></button>
+      <button class="mobile-nav-item" data-nav="profile"><svg><use href="#icon-user"></use></svg><span>Profile</span></button>
+    </nav>
+  </div>
+
+  <div class="modal-layer" id="commentModal" hidden>
+    <div class="modal-backdrop" data-close="comments"></div>
+    <aside class="comment-sheet" role="dialog" aria-modal="true" aria-labelledby="commentsTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header"><div><span class="eyebrow">THE CONVERSATION</span><h2 id="commentsTitle">Comments <span>436</span></h2></div><button class="icon-button" data-close="comments" aria-label="Close comments"><svg><use href="#icon-x"></use></svg></button></div>
+      <div class="comment-context"><span class="avatar avatar-coral">LO</span><span><strong>Leila Okafor</strong><small>Soft mornings, strong coffee…</small></span><button data-action="openMoment" aria-label="Open moment"><svg><use href="#icon-arrow-up-right"></use></svg></button></div>
+      <div class="comment-list" id="commentList"><article class="comment"><span class="avatar avatar-blue">KM</span><div class="comment-body"><div class="comment-meta"><strong>Kai Mensah</strong><small>18m</small></div><p>This feels like a deep breath. Saving this for tomorrow morning.</p><div class="comment-tools"><button data-action="commentLike"><svg><use href="#icon-heart"></use></svg> 24</button><button data-action="reply">Reply</button><button data-action="commentMore"><svg><use href="#icon-more"></use></svg></button></div></div></article><article class="comment voice-comment"><span class="avatar avatar-lilac">NR</span><div class="comment-body"><div class="comment-meta"><strong>Nia Rowe <span class="voice-tag">VOICE</span></strong><small>32m</small></div><div class="comment-voice-player"><button class="voice-play" data-action="playVoice" aria-label="Play voice comment"><svg><use href="#icon-play"></use></svg></button><span class="voice-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="voice-duration">0:14</span></div><div class="comment-tools"><button data-action="commentLike"><svg><use href="#icon-heart"></use></svg> 41</button><button data-action="reply">Reply</button><button data-action="commentMore"><svg><use href="#icon-more"></use></svg></button></div></div></article><article class="comment"><span class="avatar avatar-peach">DS</span><div class="comment-body"><div class="comment-meta"><strong>David Sunday</strong><small>1h</small></div><p>The gold in this light! Where did you shoot it?</p><div class="comment-tools"><button data-action="commentLike"><svg><use href="#icon-heart"></use></svg> 12</button><button data-action="reply">Reply</button><button data-action="commentMore"><svg><use href="#icon-more"></use></svg></button></div></div></article><article class="comment"><span class="avatar avatar-sage">TA</span><div class="comment-body"><div class="comment-meta"><strong>Teni Adebayo</strong><small>2h</small></div><p>“A little room to begin again” — taking that with me today.</p><div class="comment-tools"><button data-action="commentLike"><svg><use href="#icon-heart"></use></svg> 8</button><button data-action="reply">Reply</button><button data-action="commentMore"><svg><use href="#icon-more"></use></svg></button></div></div></article></div>
+      <div class="comment-composer-wrap"><div class="recording-bar" id="recordingBar" hidden><span class="recording-pulse"></span><strong id="recordingTime">00:00</strong><span>Recording voice note</span><button id="cancelRecording">Cancel</button><button id="stopRecording">Done</button></div><div class="comment-composer"><button class="composer-mic" id="voiceButton" aria-label="Record voice comment"><svg><use href="#icon-mic"></use></svg></button><input id="commentInput" type="text" placeholder="Add to the conversation…" /><button class="emoji-button" data-action="emoji" aria-label="Add emoji">☺</button><button class="send-button" id="sendComment" aria-label="Send comment"><svg><use href="#icon-send"></use></svg></button></div><p class="voice-helper"><svg><use href="#icon-wave"></use></svg> Tap the mic to leave a voice note</p></div>
+    </aside>
+  </div>
+
+  <div class="modal-layer" id="authModal" hidden>
+    <div class="modal-backdrop" data-close="auth"></div><div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><button class="modal-close icon-button" data-close="auth" aria-label="Close"><svg><use href="#icon-x"></use></svg></button><div class="auth-art"><span class="brand-mark large"><span></span><span></span><span></span></span><span class="auth-art-copy">Your time.<br /><em>Your world.</em></span><div class="auth-art-orbit"></div></div><div class="auth-form"><span class="eyebrow">WELCOME BACK</span><h2 id="authTitle">Make room for<br /><em>what matters.</em></h2><p>Sign in to keep your moments moving.</p><div class="auth-switch"><button class="auth-switch-button active" data-auth-mode="login">Log in</button><button class="auth-switch-button" data-auth-mode="signup">Create account</button></div><form id="authForm"><label>Email address<input type="email" placeholder="you@example.com" required /></label><label>Password<input type="password" placeholder="Enter your password" required /></label><label class="remember"><input type="checkbox" checked /><span>Remember me</span><button type="button" class="text-button">Forgot password?</button></label><button class="primary-button full" type="submit"><span id="authSubmitText">Log in to Hi Time</span><svg><use href="#icon-arrow-right"></use></svg></button></form><div class="auth-divider"><span>or continue with</span></div><div class="social-auth"><button><span>G</span> Google</button><button><svg><use href="#icon-apple"></use></svg> Apple</button></div><p class="auth-legal">By continuing, you agree to Hi Time's <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p></div></div>
+  </div>
+
+  <div class="modal-layer" id="settingsModal" hidden>
+    <div class="modal-backdrop" data-close="settings"></div><div class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="settings-header"><div><span class="eyebrow">MAKE IT YOURS</span><h2 id="settingsTitle">Settings</h2></div><button class="icon-button" data-close="settings" aria-label="Close settings"><svg><use href="#icon-x"></use></svg></button></div><div class="settings-body"><div class="settings-account"><span class="avatar avatar-sage">AM</span><span><strong>Amara Miles</strong><small>@amaramiles</small></span><button class="text-button" data-action="editProfile">Edit <svg><use href="#icon-arrow-up-right"></use></svg></button></div><div class="settings-group"><span class="settings-label">ACCOUNT</span><button class="settings-row"><span class="settings-row-icon"><svg><use href="#icon-user"></use></svg></span><span><strong>Account information</strong><small>Username, email and phone</small></span><svg class="row-arrow"><use href="#icon-chevron-right"></use></svg></button><button class="settings-row"><span class="settings-row-icon"><svg><use href="#icon-lock"></use></svg></span><span><strong>Privacy and safety</strong><small>Control your audience and activity</small></span><svg class="row-arrow"><use href="#icon-chevron-right"></use></svg></button><button class="settings-row"><span class="settings-row-icon"><svg><use href="#icon-bell"></use></svg></span><span><strong>Notifications</strong><small>Choose what you hear from us</small></span><svg class="row-arrow"><use href="#icon-chevron-right"></use></svg></button></div><div class="settings-group"><span class="settings-label">SUPPORT</span><button class="settings-row"><span class="settings-row-icon"><svg><use href="#icon-help"></use></svg></span><span><strong>Help and support</strong><small>Find answers or contact us</small></span><svg class="row-arrow"><use href="#icon-chevron-right"></use></svg></button><button class="settings-row"><span class="settings-row-icon"><svg><use href="#icon-shield"></use></svg></span><span><strong>Community guidelines</strong><small>Keep Hi Time kind and safe</small></span><svg class="row-arrow"><use href="#icon-chevron-right"></use></svg></button></div><button class="settings-logout" data-action="logout"><svg><use href="#icon-logout"></use></svg> Log out</button></div></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"><span class="toast-icon"><svg><use href="#icon-check"></use></svg></span><span id="toastMessage">Saved to your moments</span></div>
+  <input type="file" id="hiddenMediaInput" hidden />
+
+  <svg class="icon-sprite" aria-hidden="true">
+    <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10.8 9-7.2 9 7.2v9.1a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 19.9v-9.1Z"/><path d="M9.2 21.5v-6.7h5.6v6.7"/></symbol>
+    <symbol id="icon-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5 5-2.2Z"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-inbox" viewBox="0 0 24 24"><path d="M4 5.2h16v13.6H4z"/><path d="M4 14h4l1.5 2h5L16 14h4M8 9h8"/></symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.1 20.1c.7-3.1 3.1-5 6.9-5s6.2 1.9 6.9 5"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.6 4.6"/></symbol>
+    <symbol id="icon-bell" viewBox="0 0 24 24"><path d="M18.1 9.8a6.1 6.1 0 0 0-12.2 0c0 7-2.6 7.3-2.6 8.7h17.4c0-1.4-2.6-1.7-2.6-8.7ZM9.7 21h4.6"/></symbol>
+    <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M20.6 8.5c0 4.8-8.6 10.2-8.6 10.2S3.4 13.3 3.4 8.5a4.5 4.5 0 0 1 8.6-1.9 4.5 4.5 0 0 1 8.6 1.9Z"/></symbol>
+    <symbol id="icon-comment" viewBox="0 0 24 24"><path d="M19.8 11.2c0 4.2-3.5 7.6-7.8 7.6-1 0-2-.2-2.9-.5L5 20l1.5-3.5a7.3 7.3 0 0 1-2.3-5.3c0-4.2 3.5-7.6 7.8-7.6s7.8 3.4 7.8 7.6Z"/><path d="M8.8 11.3h.1m3.1 0h.1m3.1 0h.1"/></symbol>
+    <symbol id="icon-share" viewBox="0 0 24 24"><path d="m14.2 5.2 5.2 5.1-5.2 5.2"/><path d="M19.2 10.3H11c-4.2 0-6.2 2.3-6.2 6.4"/></symbol>
+    <symbol id="icon-bookmark" viewBox="0 0 24 24"><path d="M6.5 4.5h11v15l-5.5-3.5-5.5 3.5v-15Z"/></symbol>
+    <symbol id="icon-volume" viewBox="0 0 24 24"><path d="M4 10h3.2l4.3-3.7v11.4L7.2 14H4v-4Z"/><path d="M15 9a4.2 4.2 0 0 1 0 6M17.5 6.8a7.5 7.5 0 0 1 0 10.4"/></symbol>
+    <symbol id="icon-music" viewBox="0 0 24 24"><path d="M9 18.3V6.4l9-1.8v11.9"/><circle cx="6.6" cy="18.4" r="2.4"/><circle cx="15.6" cy="16.6" r="2.4"/></symbol>
+    <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="icon-arrow-up-right" viewBox="0 0 24 24"><path d="M6.5 17.5 17.5 6.5M8 6.5h9.5V16"/></symbol>
+    <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h13M13.5 6.5 19 12l-5.5 5.5"/></symbol>
+    <symbol id="icon-chevron-up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></symbol>
+    <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+    <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M19 10.1c0 4.7-7 10-7 10s-7-5.3-7-10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="icon-swipe" viewBox="0 0 24 24"><path d="M9 7.5V5.8a1.5 1.5 0 0 1 3 0v4.5-6a1.4 1.4 0 0 1 2.8 0v6-4.7a1.4 1.4 0 0 1 2.8 0v5.4-3.3a1.4 1.4 0 0 1 2.8 0v5.8c0 4-2.3 6.5-6.2 6.5-3.8 0-5.5-2-6.8-4.3l-2-3.4a1.6 1.6 0 0 1 2.8-1.6l.8 1.2V7.5Z"/></symbol>
+    <symbol id="icon-wave" viewBox="0 0 24 24"><path d="M3 12h2m2-3v6m3-9v12m3-6v6m3-9v6m3-3v3m2-2v1"/></symbol>
+    <symbol id="icon-sparkle" viewBox="0 0 24 24"><path d="m12 3 1.3 5.7L19 10l-5.7 1.3L12 17l-1.3-5.7L5 10l5.7-1.3L12 3ZM19 16l.6 2.4L22 19l-2.4.6L19 22l-.6-2.4L16 19l2.4-.6L19 16Z"/></symbol>
+    <symbol id="icon-sliders" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="11" cy="18" r="1.6"/></symbol>
+    <symbol id="icon-video" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="12.5" height="13" rx="2"/><path d="m16 10 4.5-2.5v9L16 14"/></symbol>
+    <symbol id="icon-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.5" cy="9" r="1.4"/><path d="m5 17 4.5-4 3.1 2.5 2.3-2 4.1 3.5"/></symbol>
+    <symbol id="icon-type" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8.5 19h7"/></symbol>
+    <symbol id="icon-mic" viewBox="0 0 24 24"><rect x="8.5" y="3.5" width="7" height="11" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V21M8.5 21h7"/></symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></symbol>
+    <symbol id="icon-switch" viewBox="0 0 24 24"><path d="m7 7 3-3 3 3M10 4v8M17 17l-3 3-3-3M14 20v-8"/></symbol>
+    <symbol id="icon-flash" viewBox="0 0 24 24"><path d="m13.5 3-7 10h5l-1 8 7-10h-5l1-8Z"/></symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.3c0 4.6-2.8 7.5-7 9.2-4.2-1.7-7-4.6-7-9.2V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m4 16.8-.8 3.9 3.9-.8L18.5 7.5a2.4 2.4 0 0 0-3.4-3.4L4 16.8Z"/><path d="m13.8 5.8 4.4 4.4"/></symbol>
+    <symbol id="icon-phone" viewBox="0 0 24 24"><path d="M6.5 4.5 9 4l2 4-2 1.7c1 2.2 2.5 3.6 4.7 4.7l1.7-2 4 2-.5 2.5c-.2 1.1-1.2 1.9-2.3 1.9C10 18.8 5.2 14 5.2 7c0-1.2.5-2.2 1.3-2.5Z"/></symbol>
+    <symbol id="icon-check-double" viewBox="0 0 24 24"><path d="m3.5 12 4 4 8-8M9.5 16l2 2 9-9"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="m9 6 9 6-9 6V6Z"/></symbol>
+    <symbol id="icon-paperclip" viewBox="0 0 24 24"><path d="m9 12.5 5.8-5.8a3.2 3.2 0 0 1 4.5 4.5l-7.7 7.7a4.7 4.7 0 0 1-6.6-6.6l7-7"/></symbol>
+    <symbol id="icon-send" viewBox="0 0 24 24"><path d="m4 5 16 7-16 7 2.2-7L4 5Z"/><path d="M6.2 12h13.2"/></symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+    <symbol id="icon-chart" viewBox="0 0 24 24"><path d="M5 19V5M5 19h15"/><path d="m8 15 3-4 3 2 4-6"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="icon-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9a2.4 2.4 0 1 1 3.8 1.9c-1.2.8-1.5 1.2-1.5 2.4M12 16.8v.1"/></symbol>
+    <symbol id="icon-logout" viewBox="0 0 24 24"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M15 16l4-4-4-4M19 12H9"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/><path d="m19.2 13.5 1.1.9-1.8 3.1-1.4-.5a7.2 7.2 0 0 1-1.7 1l-.3 1.5h-3.6l-.3-1.5a7.2 7.2 0 0 1-1.7-1l-1.4.5-1.8-3.1 1.1-.9a7 7 0 0 1 0-2.1l-1.1-.9 1.8-3.1 1.4.5a7.2 7.2 0 0 1 1.7-1l.3-1.5h3.6l.3 1.5a7.2 7.2 0 0 1 1.7 1l1.4-.5 1.8 3.1-1.1.9a7 7 0 0 1 0 2.1Z"/></symbol>
+    <symbol id="icon-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-apple" viewBox="0 0 24 24"><path d="M15.7 4.6c.7-.8 1.1-1.8 1-2.8-1 .1-2.1.6-2.8 1.4-.6.7-1.1 1.8-.9 2.7 1 .1 2-.5 2.7-1.3ZM18.6 12.6c0-2.5 2-3.7 2.1-3.8a4.6 4.6 0 0 0-3.6-1.9c-1.5-.2-2.9.9-3.7.9-.8 0-2-.9-3.2-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.2 10.2.8 1.2 1.8 2.6 3.1 2.5 1.2-.1 1.6-.8 3.1-.8 1.4 0 1.9.8 3.1.8 1.3 0 2.1-1.2 2.9-2.4.9-1.3 1.3-2.7 1.3-2.8 0 0-2.1-.8-2.1-4.3Z"/></symbol>
+  </svg>
+  <script src="app.js"></script>
+</body>
+</html>
