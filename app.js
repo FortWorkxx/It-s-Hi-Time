@@ -346,6 +346,10 @@
     showToast(`${tab.textContent.trim().replace(/\d+/g, '').trim()} view selected`);
   }));
 
+  $$('.toggle input').forEach((toggle) => toggle.addEventListener('change', () => {
+    showToast(toggle.checked ? 'Voice replies enabled' : 'Voice replies disabled');
+  }));
+
   $$('.panel-tab').forEach((tab) => tab.addEventListener('click', () => {
     $$('.panel-tab').forEach((item) => item.classList.toggle('active', item === tab));
     const record = $('#recordPanel');
@@ -469,7 +473,16 @@
   });
 
   document.addEventListener('click', (event) => {
-    const target = event.target.closest('[data-action]');
+    const button = event.target instanceof Element ? event.target.closest('button') : null;
+    if (!button || button.disabled) return;
+    button.classList.remove('button-clicked');
+    void button.offsetWidth;
+    button.classList.add('button-clicked');
+    window.setTimeout(() => button.classList.remove('button-clicked'), 360);
+  }, true);
+
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
     if (!target) return;
     const action = target.dataset.action;
     switch (action) {
@@ -510,7 +523,31 @@
         break;
       case 'more':
       case 'commentMore':
+      case 'conversationMore':
         showToast('More options are coming to the prototype');
+        break;
+      case 'moreTrending':
+        showToast('Trending options are ready to explore');
+        break;
+      case 'browseCreators':
+        showView('discover');
+        $$('.filter-chip').forEach((chip) => chip.classList.toggle('active', chip.dataset.discoverFilter === 'creators'));
+        filterMosaic();
+        showToast('Showing creators to know');
+        break;
+      case 'voiceCall':
+        target.classList.toggle('calling');
+        showToast(target.classList.contains('calling') ? 'Starting a voice call preview' : 'Voice call preview ended');
+        break;
+      case 'forgotPassword':
+        showToast('Password recovery instructions are ready for your email');
+        break;
+      case 'socialLogin':
+        showToast(`${target.dataset.provider} sign-in is ready for the prototype`);
+        break;
+      case 'settingsRow':
+        $$('.settings-row').forEach((row) => row.classList.toggle('selected', row === target));
+        showToast(`${target.dataset.setting} selected`);
         break;
       case 'commentLike':
         target.classList.toggle('liked');
@@ -569,6 +606,20 @@
   });
 
   document.addEventListener('keydown', (event) => {
+    const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+    const shortcutViews = { h: 'home', d: 'discover', c: 'create', i: 'inbox', p: 'profile' };
+    if (!typing && !event.metaKey && !event.ctrlKey && shortcutViews[event.key.toLowerCase()]) {
+      event.preventDefault();
+      showView(shortcutViews[event.key.toLowerCase()]);
+      showToast(`${shortcutViews[event.key.toLowerCase()].replace(/^./, (letter) => letter.toUpperCase())} opened`);
+      return;
+    }
+    if (!typing && event.key === '/') {
+      event.preventDefault();
+      showView('discover');
+      $('#discoverSearch')?.focus();
+      return;
+    }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       showView('discover');
@@ -583,6 +634,9 @@
     if (event.key === 'ArrowDown' && $('#homeView')?.classList.contains('active')) updateFeedCard(feedIndex + 1);
     if (event.key === 'ArrowUp' && $('#homeView')?.classList.contains('active')) updateFeedCard(feedIndex - 1);
   });
+
+  window.addEventListener('online', () => showToast('You are back online'));
+  window.addEventListener('offline', () => showToast('You are offline — the prototype is still available'));
 
   updateFeedCard(0);
 })();

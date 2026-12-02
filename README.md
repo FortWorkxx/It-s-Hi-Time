@@ -1275,5 +1275,7 @@ Then open `http://localhost:4173` in a browser. The prototype is designed to wor
 - Profile with moments, liked and saved tabs, profile actions and creator analytics entry point.
 - Comments drawer with text comments, replies, likes and a simulated voice-note recorder, waveform preview and send flow.
 - Welcome/login and settings modals, keyboard shortcut support, responsive mobile navigation and accessible controls.
+- Interactive command shortcuts: `H` Home, `D` Discover, `C` Create, `I` Inbox, `P` Profile, `/` search and `⌘/Ctrl + K` Discover search.
+- Global click feedback, active setting rows, online/offline feedback and responsive voice-reply toggles so every prototype control acknowledges interaction.
 
 The media, authentication, messaging, voice recording and analytics behaviors are intentionally simulated for this prototype. Production work will replace them with React Native/Expo screens, secure authentication, backend data, cloud media storage, moderation and real audio/video services as described in the master brief.

@@ -634,3 +634,27 @@ html[data-theme] .theme-option:active { transform: translateY(1px); }
 html[data-theme="dark"] .theme-option.active::after { color: #fff; }
 .theme-option:focus-visible { border-color: var(--interactive); outline: 2px solid var(--interactive); outline-offset: 3px; }
 .theme-option:active { transform: scale(.98); }
+
+/* Active feedback makes every interaction feel acknowledged. */
+button { -webkit-tap-highlight-color: transparent; }
+.button-clicked { animation: button-pulse .36s ease both; }
+@keyframes button-pulse {
+  0% { filter: brightness(1); }
+  45% { filter: brightness(1.2); }
+  100% { filter: brightness(1); }
+}
+html[data-theme] .settings-row.selected {
+  border-color: var(--interactive);
+  background: var(--interactive-soft);
+  box-shadow: inset 3px 0 var(--interactive);
+}
+html[data-theme] .settings-row.selected .settings-row-icon {
+  color: var(--interactive);
+  border-color: var(--interactive);
+}
+html[data-theme] .icon-button.calling {
+  color: #fff;
+  border-color: #4dd68d;
+  background: rgba(77, 214, 141, .2);
+  box-shadow: 0 0 0 4px rgba(77, 214, 141, .12);
+}
