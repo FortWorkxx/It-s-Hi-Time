@@ -25,7 +25,7 @@
   };
 
   const themeLabels = { dark: 'Dark mode', light: 'Light mode', system: 'System mode' };
-  const THEME_STORAGE_KEY = 'hi-time-theme-preference-v2';
+  const THEME_STORAGE_KEY = 'hi-time-theme-preference-v3';
   const systemThemeQuery = window.matchMedia?.('(prefers-color-scheme: light)');
 
   const resolveTheme = (mode) => {
