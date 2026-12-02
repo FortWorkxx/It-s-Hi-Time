@@ -25,6 +25,7 @@
   };
 
   const themeLabels = { dark: 'Dark mode', light: 'Light mode', system: 'System mode' };
+  const THEME_STORAGE_KEY = 'hi-time-theme-preference-v2';
   const systemThemeQuery = window.matchMedia?.('(prefers-color-scheme: light)');
 
   const resolveTheme = (mode) => {
@@ -38,7 +39,7 @@
     const root = document.documentElement;
     root.dataset.themeMode = selectedMode;
     root.dataset.theme = resolvedTheme;
-    try { localStorage.setItem('hi-time-theme', selectedMode); } catch (error) { /* storage can be unavailable in private browsing */ }
+    try { localStorage.setItem(THEME_STORAGE_KEY, selectedMode); } catch (error) { /* storage can be unavailable in private browsing */ }
 
     $$('[data-theme-option]').forEach((option) => {
       const selected = option.dataset.themeOption === selectedMode;
@@ -54,7 +55,7 @@
   };
 
   let savedTheme = 'dark';
-  try { savedTheme = localStorage.getItem('hi-time-theme') || 'dark'; } catch (error) { /* use dark as the safe default */ }
+  try { savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'dark'; } catch (error) { /* use dark as the safe default */ }
   applyTheme(savedTheme);
   systemThemeQuery?.addEventListener?.('change', () => {
     if (document.documentElement.dataset.themeMode === 'system') applyTheme('system');
