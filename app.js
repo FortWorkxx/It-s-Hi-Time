@@ -24,6 +24,45 @@
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
   };
 
+  const themeLabels = { dark: 'Dark mode', light: 'Light mode', system: 'System mode' };
+  const systemThemeQuery = window.matchMedia?.('(prefers-color-scheme: light)');
+
+  const resolveTheme = (mode) => {
+    if (mode === 'system') return systemThemeQuery?.matches ? 'light' : 'dark';
+    return mode === 'light' ? 'light' : 'dark';
+  };
+
+  const applyTheme = (mode = 'dark', notify = false) => {
+    const selectedMode = ['dark', 'light', 'system'].includes(mode) ? mode : 'dark';
+    const resolvedTheme = resolveTheme(selectedMode);
+    const root = document.documentElement;
+    root.dataset.themeMode = selectedMode;
+    root.dataset.theme = resolvedTheme;
+    try { localStorage.setItem('hi-time-theme', selectedMode); } catch (error) { /* storage can be unavailable in private browsing */ }
+
+    $$('[data-theme-option]').forEach((option) => {
+      const selected = option.dataset.themeOption === selectedMode;
+      option.classList.toggle('active', selected);
+      option.setAttribute('aria-pressed', String(selected));
+    });
+    const status = $('#themeStatus');
+    if (status) status.textContent = themeLabels[selectedMode];
+    const metaTheme = $('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#07152d' : '#eef5fc');
+    if (notify) showToast(`${themeLabels[selectedMode]} enabled`);
+  };
+
+  let savedTheme = 'dark';
+  try { savedTheme = localStorage.getItem('hi-time-theme') || 'dark'; } catch (error) { /* use dark as the safe default */ }
+  applyTheme(savedTheme);
+  systemThemeQuery?.addEventListener?.('change', () => {
+    if (document.documentElement.dataset.themeMode === 'system') applyTheme('system');
+  });
+
+  $$('[data-theme-option]').forEach((option) => {
+    option.addEventListener('click', () => applyTheme(option.dataset.themeOption, true));
+  });
+
   const setBodyLock = (locked) => {
     document.body.style.overflow = locked ? 'hidden' : '';
   };
