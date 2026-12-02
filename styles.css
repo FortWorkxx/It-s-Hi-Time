@@ -613,3 +613,24 @@ html[data-theme] button:active { transform: translateY(1px); }
 html[data-theme] .nav-item:active,
 html[data-theme] .create-cta:active,
 html[data-theme] .theme-option:active { transform: translateY(1px); }
+
+.theme-option { position: relative; cursor: pointer; }
+.theme-option.active::after {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  color: #08172f;
+  border-radius: 50%;
+  background: var(--interactive);
+  content: "✓";
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  place-items: center;
+}
+html[data-theme="dark"] .theme-option.active::after { color: #fff; }
+.theme-option:focus-visible { border-color: var(--interactive); outline: 2px solid var(--interactive); outline-offset: 3px; }
+.theme-option:active { transform: scale(.98); }

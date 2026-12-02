@@ -43,6 +43,7 @@
     $$('[data-theme-option]').forEach((option) => {
       const selected = option.dataset.themeOption === selectedMode;
       option.classList.toggle('active', selected);
+      option.dataset.selected = String(selected);
       option.setAttribute('aria-pressed', String(selected));
     });
     const status = $('#themeStatus');
