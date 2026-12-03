@@ -1246,3 +1246,36 @@ HI TIME
 Your time. Your moments. Your world.
 
 Discover. Create. Connect.
+
+---
+
+## Interactive prototype
+
+The first milestone described above is now implemented as a responsive, mobile-first HTML, CSS and JavaScript prototype in `index.html`, `styles.css` and `app.js`.
+
+### Run locally
+
+From the repository root, start a static server:
+
+```bash
+python3 -m http.server 4173 --bind 0.0.0.0
+```
+
+Then open `http://localhost:4173` in a browser. The prototype is designed to work across Android and iPhone-sized viewports as well as desktop screens.
+
+### Included prototype flows
+
+- Premium navy, gold and black Hi Time visual identity.
+- Dark glass-blue default theme with gold outlines and royal-blue interactions.
+- Light and System theme modes in Settings, with glass-white surfaces, dark-blue outlines and gold interactions for Light mode.
+- Home feed with For You / Following tabs, vertical feed navigation, likes, saves, follows, mute and share feedback.
+- Discover search, filters, trending hashtags, creator suggestions and a visual moment grid.
+- Create flow with camera preview, recording timer, upload picker, prompts, editor handoff and privacy controls.
+- Inbox with conversations, direct-message composer, activity tabs and voice-message preview.
+- Profile with moments, liked and saved tabs, profile actions and creator analytics entry point.
+- Comments drawer with text comments, replies, likes and a simulated voice-note recorder, waveform preview and send flow.
+- Welcome/login and settings modals, keyboard shortcut support, responsive mobile navigation and accessible controls.
+- Interactive command shortcuts: `H` Home, `D` Discover, `C` Create, `I` Inbox, `P` Profile, `/` search and `⌘/Ctrl + K` Discover search.
+- Global click feedback, active setting rows, online/offline feedback and responsive voice-reply toggles so every prototype control acknowledges interaction.
+
+The media, authentication, messaging, voice recording and analytics behaviors are intentionally simulated for this prototype. Production work will replace them with React Native/Expo screens, secure authentication, backend data, cloud media storage, moderation and real audio/video services as described in the master brief.
