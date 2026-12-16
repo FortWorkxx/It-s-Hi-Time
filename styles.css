@@ -2244,13 +2244,28 @@ html[data-theme] .replying-bar {
 
 /* Portrait viewing remains explicit on desktop and tablet screens. */
 @media (min-width: 701px) {
-  #homeView .video-card,
-  #homeView .video-art {
+  #homeView .feed-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  #homeView .feed-stage,
+  #homeView .feed-controls {
+    flex: 0 0 auto;
+    width: min(430px, calc((100svh - 190px) * .5625));
+  }
+  #homeView .video-card {
+    width: 100%;
     height: auto;
+    min-height: 0;
     aspect-ratio: 9 / 16;
   }
-  #homeView .video-card { width: min(100%, 430px); }
-  #homeView .video-art { inset: 0; }
+  #homeView .video-art {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
 }
 
 /* Device speaker output -----------------------------------------------------
