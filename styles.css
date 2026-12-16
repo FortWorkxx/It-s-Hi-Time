@@ -1763,6 +1763,7 @@ html[data-theme] .replying-bar {
 }
 
 @media (max-width: 900px) {
+  #homeView .home-header .sound-output-button { display: none; }
   #homeView .home-layout,
   #homeView .home-header,
   #homeView .feed-tabs {
@@ -2250,4 +2251,33 @@ html[data-theme] .replying-bar {
   }
   #homeView .video-card { width: min(100%, 430px); }
   #homeView .video-art { inset: 0; }
+}
+
+/* Device speaker output -----------------------------------------------------
+   Web audio and attached files use the browser's normal output destination,
+   which is the active speaker or connected audio device on Android, iPhone,
+   tablet and desktop. Playback still begins from a user gesture for autoplay
+   and iOS safety.
+*/
+.sound-output-button.active {
+  color: var(--interactive, var(--gold));
+  border-color: var(--interactive, var(--gold));
+  background: var(--interactive-soft, var(--gold-pale));
+  box-shadow: 0 0 0 3px var(--interactive-soft, var(--gold-pale));
+}
+html[data-theme] .sound-disc.muted {
+  color: var(--muted);
+  border-color: var(--outline-color);
+  background: var(--glass-surface);
+}
+html[data-theme] .sound-disc:not(.muted) {
+  color: var(--interactive, var(--gold));
+  border-color: var(--interactive, var(--gold));
+  background: var(--interactive-soft, var(--gold-pale));
+  box-shadow: 0 0 0 3px var(--interactive-soft, var(--gold-pale));
+}
+.music-device-play.playing {
+  color: var(--interactive, var(--gold));
+  border-color: var(--interactive, var(--gold));
+  background: var(--interactive-soft, var(--gold-pale));
 }

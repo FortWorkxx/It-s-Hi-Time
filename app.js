@@ -25,9 +25,14 @@
   let selectedMusic = null;
   let musicSource = 'library';
   let musicGenre = 'all';
-  let musicPreviewAudio = null;
   let musicPreviewTrackId = '';
   let musicPreviewTimerId = null;
+  let soundEnabled = false;
+  let commentRecorder = null;
+  let commentRecorderStream = null;
+  let commentAudioChunks = [];
+  let lastVoiceRecordingUrl = '';
+  let voicePlaybackSequence = 0;
   const voicePlaybackTimers = new WeakMap();
   const voiceAccessLabels = { everyone: 'Everyone', followers: 'Followers', off: 'Off' };
   const musicLibrary = [
@@ -59,6 +64,131 @@
     toast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+  };
+
+  const audioOutput = {
+    context: null,
+    masterGain: null,
+    media: null,
+    activeKey: '',
+    sequence: 0,
+    demoNodes: [],
+    endTimer: null,
+    async unlock() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass && !this.context) {
+        try {
+          this.context = new AudioContextClass();
+          this.masterGain = this.context.createGain();
+          this.masterGain.gain.value = .16;
+          this.masterGain.connect(this.context.destination);
+        } catch (error) {
+          this.context = null;
+          this.masterGain = null;
+        }
+      }
+      try {
+        if (this.context?.state === 'suspended') await this.context.resume();
+      } catch (error) {
+        /* The browser may require another user gesture before resuming audio. */
+      }
+      const outputAvailable = Boolean(this.context || window.Audio);
+      soundEnabled = outputAvailable;
+      updateSoundUI();
+      return outputAvailable;
+    },
+    stop() {
+      this.sequence += 1;
+      clearTimeout(this.endTimer);
+      this.endTimer = null;
+      this.demoNodes.forEach((node) => {
+        try { node.stop(); } catch (error) { /* already stopped */ }
+        try { node.disconnect(); } catch (error) { /* already disconnected */ }
+      });
+      this.demoNodes = [];
+      if (this.media) {
+        this.media.onended = null;
+        this.media.onerror = null;
+        this.media.pause();
+        this.media.src = '';
+        this.media = null;
+      }
+      this.activeKey = '';
+    },
+    async playDemo(track, key, onEnd) {
+      this.stop();
+      const request = this.sequence;
+      const ready = await this.unlock();
+      if (request !== this.sequence) return false;
+      if (!ready || !this.context || !this.masterGain || this.context.state !== 'running') return false;
+      this.activeKey = key;
+      const seed = [...String(track?.id || track?.title || 'hi-time')].reduce((sum, character) => sum + character.charCodeAt(0), 0);
+      const root = 190 + (seed % 90);
+      const notes = [1, 1.18, 1.33, 1.5, 1.33, 1.18, 1.67, 1.5];
+      const start = this.context.currentTime + .04;
+      notes.forEach((multiplier, index) => {
+        const oscillator = this.context.createOscillator();
+        const envelope = this.context.createGain();
+        const noteStart = start + index * .35;
+        oscillator.type = track?.genre === 'electronic' || track?.genre === 'house' ? 'triangle' : 'sine';
+        oscillator.frequency.setValueAtTime(root * multiplier, noteStart);
+        envelope.gain.setValueAtTime(.0001, noteStart);
+        envelope.gain.exponentialRampToValueAtTime(.12, noteStart + .035);
+        envelope.gain.exponentialRampToValueAtTime(.0001, noteStart + .31);
+        oscillator.connect(envelope);
+        envelope.connect(this.masterGain);
+        oscillator.start(noteStart);
+        oscillator.stop(noteStart + .34);
+        this.demoNodes.push(oscillator);
+      });
+      this.endTimer = setTimeout(() => {
+        if (this.activeKey !== key) return;
+        this.stop();
+        onEnd?.();
+      }, 3100);
+      return true;
+    },
+    async playMedia(url, key, onEnd) {
+      this.stop();
+      const request = this.sequence;
+      if (!url || !window.Audio) return false;
+      // Start HTMLAudioElement playback in the click task. Awaiting an
+      // unrelated permission/resume promise first can lose transient user
+      // activation on some mobile browsers.
+      void this.unlock();
+      if (request !== this.sequence) return false;
+      const media = new window.Audio(url);
+      media.preload = 'auto';
+      media.volume = .85;
+      media.setAttribute('playsinline', '');
+      media.onended = () => {
+        if (this.activeKey !== key) return;
+        this.activeKey = '';
+        this.media = null;
+        onEnd?.();
+        updateSoundUI();
+      };
+      media.onerror = () => {
+        if (this.activeKey === key) {
+          this.activeKey = '';
+          this.media = null;
+          showToast('This audio file could not be played');
+          onEnd?.();
+          updateSoundUI();
+        }
+      };
+      this.media = media;
+      this.activeKey = key;
+      try {
+        await media.play();
+        return true;
+      } catch (error) {
+        this.stop();
+        showToast('Tap Sound on to allow audio playback');
+        return false;
+      }
+    },
+    isPlaying(key) { return this.activeKey === key; }
   };
 
   const themeLabels = { dark: 'Dark mode', light: 'Light mode', system: 'System mode' };
@@ -129,7 +259,13 @@
   const updateFeedCard = (nextIndex) => {
     const feedCards = getFeedCards();
     if (!feedCards.length) return;
+    const previousIndex = feedIndex;
     feedIndex = (nextIndex + feedCards.length) % feedCards.length;
+    if (previousIndex !== feedIndex) {
+      audioOutput.stop();
+      resetCardAudioStates();
+      updateSoundUI();
+    }
     feedCards.forEach((card, index) => card.classList.toggle('active', index === feedIndex));
     const counter = $('#feedCurrent');
     const total = $('#feedTotal');
@@ -204,6 +340,67 @@
   const setButtonIcon = (button, iconId) => {
     const use = $('use', button);
     if (use) use.setAttribute('href', `#${iconId}`);
+  };
+  const updateSoundUI = () => {
+    $$('[data-action="enableSound"]').forEach((button) => {
+      button.classList.toggle('active', soundEnabled);
+      button.setAttribute('aria-pressed', String(soundEnabled));
+      button.setAttribute('aria-label', soundEnabled ? 'Sound enabled. Tap to unlock audio again' : 'Enable app sound');
+    });
+    $$('.sound-disc').forEach((button) => {
+      const card = button.closest('.video-card');
+      const playing = card?.dataset.audioPlaying === 'true';
+      button.classList.toggle('muted', !playing);
+      button.setAttribute('aria-pressed', String(playing));
+      button.setAttribute('aria-label', playing ? 'Pause moment sound' : 'Play moment sound through device speakers');
+      setButtonIcon(button, playing ? 'icon-pause' : 'icon-volume');
+    });
+  };
+  const resetCardAudioStates = () => {
+    $$('.video-card').forEach((card) => { card.dataset.audioPlaying = 'false'; });
+  };
+  const enableAppSound = async () => {
+    const ready = await audioOutput.unlock();
+    soundEnabled = ready;
+    updateSoundUI();
+    showToast(ready ? 'Sound enabled — audio will play through your device output' : 'This browser does not support app audio output');
+  };
+  const toggleCardAudio = async (button) => {
+    const card = button.closest('.video-card');
+    if (!card) return;
+    const key = `card:${card.dataset.feedCard || card.dataset.author || card.dataset.caption || 'moment'}`;
+    if (audioOutput.isPlaying(key)) {
+      audioOutput.stop();
+      card.dataset.audioPlaying = 'false';
+      updateSoundUI();
+      showToast('Moment sound paused');
+      return;
+    }
+    resetCardAudioStates();
+    audioOutput.stop();
+    soundEnabled = true;
+    card.dataset.audioPlaying = 'true';
+    updateSoundUI();
+    const onEnd = () => {
+      card.dataset.audioPlaying = 'false';
+      updateSoundUI();
+    };
+    const track = { id: key, title: card.dataset.musicTitle || 'Moment sound', artist: card.dataset.musicArtist || card.dataset.author || 'Hi Time', genre: 'global' };
+    let playback;
+    if (card.dataset.musicUrl) {
+      playback = audioOutput.playMedia(card.dataset.musicUrl, key, onEnd);
+    } else if (card.dataset.mediaType === 'video' && card.dataset.mediaUrl) {
+      playback = audioOutput.playMedia(card.dataset.mediaUrl, key, onEnd);
+    } else {
+      playback = audioOutput.playDemo(track, key, onEnd);
+    }
+    const started = await playback;
+    if (!started) {
+      card.dataset.audioPlaying = 'false';
+      updateSoundUI();
+    } else {
+      showToast(`Playing ${track.title} through your device speakers`);
+    }
   };
   const parseCompactCount = (value) => {
     const raw = String(value || '').trim().toLowerCase();
@@ -318,17 +515,26 @@
     if (!viewport || window.innerWidth > 700) return;
     document.documentElement.style.setProperty('--comment-viewport-height', `${Math.round(viewport.height)}px`);
   };
+  const voicePlaybackKey = (button) => {
+    if (!button.dataset.voicePlaybackKey) {
+      voicePlaybackSequence += 1;
+      button.dataset.voicePlaybackKey = `voice:${voicePlaybackSequence}`;
+    }
+    return button.dataset.voicePlaybackKey;
+  };
   const stopVoicePlayback = (button, announce = false) => {
+    const key = button.dataset.voicePlaybackKey;
     const timer = voicePlaybackTimers.get(button);
     if (timer) clearTimeout(timer);
     voicePlaybackTimers.delete(button);
+    if (key && audioOutput.isPlaying(key)) audioOutput.stop();
     button.classList.remove('playing');
     setButtonIcon(button, 'icon-play');
     button.setAttribute('aria-label', button.closest('.comment-voice-player') ? 'Play voice comment' : 'Play voice note');
     button.closest('.comment-voice-player, .voice-message')?.classList.remove('playing');
     if (announce) showToast('Voice note paused');
   };
-  const toggleVoicePlayback = (button) => {
+  const toggleVoicePlayback = async (button) => {
     const wasPlaying = button.classList.contains('playing');
     $$('.voice-play.playing').forEach((playingButton) => stopVoicePlayback(playingButton));
     if (wasPlaying) {
@@ -339,13 +545,28 @@
     const durationText = $('.voice-duration', player)?.textContent || $('strong', player)?.textContent || '0:08';
     const durationParts = durationText.trim().split(':').map(Number);
     const duration = (durationParts.length > 1 ? durationParts[0] * 60 + durationParts[1] : durationParts[0]) || 8;
+    const key = voicePlaybackKey(button);
+    const audioUrl = player?.dataset.audioUrl || player?.closest('.comment, .voice-message')?.dataset.audioUrl || '';
+    audioOutput.stop();
+    resetCardAudioStates();
+    updateSoundUI();
     button.classList.add('playing');
     setButtonIcon(button, 'icon-pause');
     button.setAttribute('aria-label', 'Pause voice comment');
     player?.classList.add('playing');
-    const timer = setTimeout(() => stopVoicePlayback(button), Math.min(duration * 1000, 15000));
-    voicePlaybackTimers.set(button, timer);
-    showToast('Playing voice note');
+    const onEnd = () => stopVoicePlayback(button);
+    const started = audioUrl
+      ? await audioOutput.playMedia(audioUrl, key, onEnd)
+      : await audioOutput.playDemo({ id: key, title: 'Voice note demo', artist: 'Hi Time', genre: 'global' }, key, onEnd);
+    if (started) {
+      showToast(audioUrl ? 'Playing voice note through your device speakers' : 'Playing a prototype voice-note preview through your device speakers');
+      return;
+    }
+    // Keep the interaction understandable when Web Audio is unavailable, but
+    // be explicit that this is only a visual prototype state and no sound ran.
+    const fallbackTimer = setTimeout(() => stopVoicePlayback(button), Math.min(duration * 1000, 15000));
+    voicePlaybackTimers.set(button, fallbackTimer);
+    showToast('Audio output is unavailable in this browser; showing a playback preview');
   };
 
   const openComments = () => {
@@ -421,12 +642,16 @@
   const appendVoiceComment = () => {
     const list = $('#commentList');
     if (!list) return;
+    const audioUrl = lastVoiceRecordingUrl;
     const article = document.createElement('article');
     article.className = `comment voice-comment new-comment${replyingTo ? ' reply-comment' : ''}`;
     article.dataset.own = 'true';
     article.dataset.created = String(Date.now());
+    if (audioUrl) article.dataset.audioUrl = audioUrl;
     const replyReference = replyingTo ? `<small class="reply-reference">Replying to ${escapeHtml(replyingTo)}</small>` : '';
-    article.innerHTML = `<span class="avatar avatar-sage">AM</span><div class="comment-body"><div class="comment-meta"><strong>Amara Miles <span class="voice-tag">VOICE</span></strong><small>now</small></div>${replyReference}<div class="comment-voice-player"><button class="voice-play" data-action="playVoice" aria-label="Play voice comment"><svg><use href="#icon-play"></use></svg></button><span class="voice-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="voice-duration">${formatTime(commentSeconds || 8)}</span></div><div class="comment-tools"><button data-action="commentLike" aria-label="Like comment" aria-pressed="false"><svg><use href="#icon-heart"></use></svg> 0</button><button data-action="reply">Reply</button><button data-action="transcribeVoice" aria-pressed="false">Transcript</button><button data-action="commentMore" aria-label="More options for your comment"><svg><use href="#icon-more"></use></svg></button></div></div>`;
+    const playerAudioAttribute = audioUrl ? ` data-audio-url="${escapeHtml(audioUrl)}"` : '';
+    article.innerHTML = `<span class="avatar avatar-sage">AM</span><div class="comment-body"><div class="comment-meta"><strong>Amara Miles <span class="voice-tag">VOICE</span></strong><small>now</small></div>${replyReference}<div class="comment-voice-player"${playerAudioAttribute}><button class="voice-play" data-action="playVoice" aria-label="Play voice comment"><svg><use href="#icon-play"></use></svg></button><span class="voice-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="voice-duration">${formatTime(commentSeconds || 8)}</span></div><div class="comment-tools"><button data-action="commentLike" aria-label="Like comment" aria-pressed="false"><svg><use href="#icon-heart"></use></svg> 0</button><button data-action="reply">Reply</button><button data-action="transcribeVoice" aria-pressed="false">Transcript</button><button data-action="commentMore" aria-label="More options for your comment"><svg><use href="#icon-more"></use></svg></button></div></div>`;
+    lastVoiceRecordingUrl = '';
     list.appendChild(article);
     updateCommentCount(1);
     clearReplyTarget();
@@ -451,6 +676,52 @@
     bar.setAttribute('aria-label', recording ? 'Recording voice note' : 'Voice note ready to send');
   };
 
+  const requestCommentAudioRecording = async () => {
+    const mediaDevices = navigator.mediaDevices;
+    const Recorder = window.MediaRecorder;
+    if (!mediaDevices?.getUserMedia || !Recorder) {
+      showToast('Microphone capture is not supported; this prototype will use a demo voice-note preview');
+      return;
+    }
+    try {
+      const stream = await mediaDevices.getUserMedia({ audio: true });
+      if (!isRecordingComment) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      commentRecorderStream = stream;
+      commentAudioChunks = [];
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((type) => Recorder.isTypeSupported?.(type));
+      commentRecorder = mimeType ? new Recorder(stream, { mimeType }) : new Recorder(stream);
+      commentRecorder.addEventListener('dataavailable', (event) => {
+        if (event.data?.size) commentAudioChunks.push(event.data);
+      });
+      commentRecorder.addEventListener('stop', () => {
+        const chunks = commentAudioChunks;
+        const type = commentRecorder?.mimeType || mimeType || 'audio/webm';
+        commentRecorder = null;
+        commentAudioChunks = [];
+        commentRecorderStream?.getTracks().forEach((track) => track.stop());
+        commentRecorderStream = null;
+        if (!chunks.length || !hasVoiceRecording) return;
+        try {
+          if (lastVoiceRecordingUrl) URL.revokeObjectURL(lastVoiceRecordingUrl);
+          lastVoiceRecordingUrl = URL.createObjectURL(new Blob(chunks, { type }));
+          showToast('Voice note captured — it will play through your device speakers');
+        } catch (error) {
+          showToast('Voice note captured as a prototype preview');
+        }
+      });
+      commentRecorder.addEventListener('error', () => showToast('The microphone stopped unexpectedly; using a prototype preview'));
+      commentRecorder.start();
+    } catch (error) {
+      commentRecorder = null;
+      commentRecorderStream?.getTracks().forEach((track) => track.stop());
+      commentRecorderStream = null;
+      showToast('Microphone access was unavailable; using a prototype voice-note preview');
+    }
+  };
+
   const startCommentRecording = () => {
     if (voiceCommentAccess === 'off') {
       showToast('Voice comments are off for this moment');
@@ -468,6 +739,7 @@
       if (time) time.textContent = formatTime(commentSeconds);
       if (commentSeconds >= 60) stopCommentRecording();
     }, 1000);
+    void requestCommentAudioRecording();
     showToast('Recording your voice note…');
   };
 
@@ -477,6 +749,9 @@
     hasVoiceRecording = true;
     clearInterval(commentTimerId);
     commentTimerId = null;
+    if (commentRecorder?.state === 'recording') {
+      try { commentRecorder.stop(); } catch (error) { /* recorder already stopped */ }
+    }
     updateCommentRecorderUI(false);
   };
 
@@ -485,6 +760,15 @@
     hasVoiceRecording = false;
     clearInterval(commentTimerId);
     commentTimerId = null;
+    if (commentRecorder?.state === 'recording') {
+      try { commentRecorder.stop(); } catch (error) { /* recorder already stopped */ }
+    }
+    commentRecorderStream?.getTracks().forEach((track) => track.stop());
+    commentRecorderStream = null;
+    if (lastVoiceRecordingUrl) {
+      URL.revokeObjectURL(lastVoiceRecordingUrl);
+      lastVoiceRecordingUrl = '';
+    }
     const bar = $('#recordingBar');
     const mic = $('#voiceButton');
     if (bar) {
@@ -589,6 +873,7 @@
     }
     const playing = $('.voice-play.playing', comment);
     if (playing) stopVoicePlayback(playing);
+    if (comment.dataset.audioUrl) URL.revokeObjectURL(comment.dataset.audioUrl);
     comment.remove();
     updateCommentCount(-1);
     hideCommentActions();
@@ -687,18 +972,22 @@
       const playing = button.dataset.trackId === musicPreviewTrackId;
       setButtonIcon(button, playing ? 'icon-pause' : 'icon-play');
       button.classList.toggle('playing', playing);
-      button.setAttribute('aria-label', `${playing ? 'Pause' : 'Preview'} ${button.dataset.trackTitle || 'music track'}`);
+      button.setAttribute('aria-label', `${playing ? 'Pause' : 'Play prototype preview tone for'} ${button.dataset.trackTitle || 'music track'}`);
     });
   };
   const stopMusicPreview = () => {
     clearTimeout(musicPreviewTimerId);
     musicPreviewTimerId = null;
-    if (musicPreviewAudio) {
-      musicPreviewAudio.pause();
-      musicPreviewAudio.currentTime = 0;
-      musicPreviewAudio = null;
-    }
+    audioOutput.stop();
+    resetCardAudioStates();
+    updateSoundUI();
     musicPreviewTrackId = '';
+    const devicePlay = $('.music-device-play');
+    if (devicePlay) {
+      devicePlay.classList.remove('playing');
+      setButtonIcon(devicePlay, 'icon-play');
+      devicePlay.setAttribute('aria-label', 'Preview selected device audio');
+    }
     syncMusicPreviewButtons();
   };
   const updateMusicUI = () => {
@@ -713,7 +1002,7 @@
     const deviceMeta = $('#musicDeviceMeta');
     const hasMusic = Boolean(selectedMusic);
     if (attachmentTitle) attachmentTitle.textContent = hasMusic ? selectedMusic.title : 'Add a soundtrack';
-    if (attachmentMeta) attachmentMeta.textContent = hasMusic ? `${selectedMusic.artist} · ${musicGenreLabels[selectedMusic.genre] || 'Music'} · ${selectedMusic.duration}` : 'Choose from the Hi Time library or your device.';
+    if (attachmentMeta) attachmentMeta.textContent = hasMusic ? `${selectedMusic.artist} · ${musicGenreLabels[selectedMusic.genre] || 'Music'} · ${selectedMusic.duration}${selectedMusic.source === 'library' ? ' · prototype preview tone' : ''}` : 'Choose from the Hi Time library or your device.';
     if (pickButton) {
       const label = $('span', pickButton);
       if (label) label.textContent = hasMusic ? 'Change music' : 'Choose music';
@@ -729,18 +1018,18 @@
     if (deviceName && selectedMusic?.source === 'device') deviceName.textContent = selectedMusic.name || selectedMusic.title;
     if (deviceMeta && selectedMusic?.source === 'device') deviceMeta.textContent = 'Audio file ready to attach';
   };
-  const setSelectedMusic = (music, notify = false) => {
-    if (selectedMusic?.source === 'device' && selectedMusic.url && selectedMusic.url !== music?.url) URL.revokeObjectURL(selectedMusic.url);
+  const setSelectedMusic = (music, notify = false, revokeOld = true) => {
+    if (revokeOld && selectedMusic?.source === 'device' && selectedMusic.url && selectedMusic.url !== music?.url) URL.revokeObjectURL(selectedMusic.url);
     stopMusicPreview();
     selectedMusic = music;
     updateMusicUI();
     renderEditorPreview();
     if (notify && music) showToast(`Attached ${music.title} · ${music.artist}`);
   };
-  const clearSelectedMusic = (notify = true) => {
+  const clearSelectedMusic = (notify = true, revokeOld = true) => {
     if (!selectedMusic) return;
     const oldTitle = selectedMusic.title;
-    setSelectedMusic(null);
+    setSelectedMusic(null, false, revokeOld);
     const input = $('#musicDeviceInput');
     if (input) input.value = '';
     if (notify) showToast(`Removed ${oldTitle} from this moment`);
@@ -761,7 +1050,7 @@
     results.innerHTML = visibleTracks.map((track) => {
       const selected = selectedMusic?.id === track.id;
       const genreLabel = musicGenreLabels[track.genre] || track.genre;
-      return `<article class="music-track${selected ? ' selected' : ''}" data-track-id="${track.id}" role="listitem"><span class="music-track-art genre-${track.genre}" aria-hidden="true"><svg><use href="#icon-music"></use></svg><i></i></span><span class="music-track-copy"><strong>${escapeHtml(track.title)}</strong><small>${escapeHtml(track.artist)} · ${escapeHtml(track.region)}</small><em>${escapeHtml(genreLabel)} · ${escapeHtml(track.duration)} · ${escapeHtml(track.mood)}</em></span><button type="button" class="music-preview-button" data-action="previewMusic" data-track-id="${track.id}" data-track-title="${escapeHtml(track.title)}" aria-label="Preview ${escapeHtml(track.title)}"><svg><use href="#icon-play"></use></svg></button><button type="button" class="music-use-button" data-action="selectMusic" data-track-id="${track.id}">${selected ? 'Selected' : 'Use'}</button></article>`;
+      return `<article class="music-track${selected ? ' selected' : ''}" data-track-id="${track.id}" role="listitem"><span class="music-track-art genre-${track.genre}" aria-hidden="true"><svg><use href="#icon-music"></use></svg><i></i></span><span class="music-track-copy"><strong>${escapeHtml(track.title)}</strong><small>${escapeHtml(track.artist)} · ${escapeHtml(track.region)}</small><em>${escapeHtml(genreLabel)} · ${escapeHtml(track.duration)} · ${escapeHtml(track.mood)} · demo preview</em></span><button type="button" class="music-preview-button" data-action="previewMusic" data-track-id="${track.id}" data-track-title="${escapeHtml(track.title)}" aria-label="Play prototype preview tone for ${escapeHtml(track.title)}"><svg><use href="#icon-play"></use></svg></button><button type="button" class="music-use-button" data-action="selectMusic" data-track-id="${track.id}">${selected ? 'Selected' : 'Use'}</button></article>`;
     }).join('');
     syncMusicPreviewButtons();
   };
@@ -781,7 +1070,7 @@
     updateMusicUI();
   };
   const previewMusicTrack = (trackId) => {
-    if (musicPreviewTrackId === trackId) {
+    if (musicPreviewTrackId === trackId && audioOutput.isPlaying(`library:${trackId}`)) {
       stopMusicPreview();
       showToast('Music preview paused');
       return;
@@ -792,7 +1081,44 @@
     musicPreviewTrackId = track.id;
     syncMusicPreviewButtons();
     musicPreviewTimerId = setTimeout(() => stopMusicPreview(), 3200);
-    showToast(`Previewing ${track.title} · ${track.artist}`);
+    audioOutput.playDemo(track, `library:${track.id}`, () => {
+      musicPreviewTrackId = '';
+      syncMusicPreviewButtons();
+    }).then((started) => {
+      if (!started) {
+        musicPreviewTrackId = '';
+        syncMusicPreviewButtons();
+        showToast('Audio output is unavailable for this prototype preview');
+        return;
+      }
+      showToast(`Playing a prototype preview tone for ${track.title} · ${track.artist}`);
+    });
+  };
+  const previewDeviceMusic = () => {
+    if (selectedMusic?.source !== 'device' || !selectedMusic.url) {
+      showToast('Choose an audio file from your device first');
+      return;
+    }
+    const key = `device:${selectedMusic.id}`;
+    const button = $('.music-device-play');
+    if (audioOutput.isPlaying(key)) {
+      stopMusicPreview();
+      showToast('Device music preview paused');
+      return;
+    }
+    stopMusicPreview();
+    if (button) {
+      button.classList.add('playing');
+      setButtonIcon(button, 'icon-pause');
+      button.setAttribute('aria-label', 'Pause selected device audio');
+    }
+    audioOutput.playMedia(selectedMusic.url, key, () => { updateMusicUI(); stopMusicPreview(); }).then((started) => {
+      if (started) showToast(`Playing ${selectedMusic.title} through your device speakers`);
+      else if (button) {
+        button.classList.remove('playing');
+        setButtonIcon(button, 'icon-play');
+      }
+    });
   };
   const selectMusicTrack = (trackId) => {
     const track = musicLibrary.find((item) => item.id === trackId);
@@ -899,10 +1225,13 @@
     article.dataset.privacy = privacy;
     article.dataset.allowComments = String(allowComments);
     article.dataset.allowDownloads = String(allowDownloads);
+    article.dataset.mediaType = media.type || '';
+    article.dataset.mediaUrl = media.url || '';
     if (music) {
       article.dataset.musicTitle = music.title;
       article.dataset.musicArtist = music.artist;
       article.dataset.musicSource = music.source;
+      article.dataset.musicUrl = music.url || '';
     }
     let art = '<div class="video-art user-post-media user-post-demo"><div class="user-post-orbit"></div><span class="user-post-wordmark">HI TIME</span><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>';
     if (media.type === 'image' && media.url) art = `<div class="video-art user-post-media"><img class="user-media" src="${escapeHtml(media.url)}" alt="${escapeHtml(caption)}" /><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>`;
@@ -916,8 +1245,9 @@
     closeModal('editor');
     showView('home');
     updateFeedCard(0);
+    updateSoundUI();
     showToast(`Moment posted to ${privacy.toLowerCase()} · ${postCount} shared`);
-    clearSelectedMusic(false);
+    clearSelectedMusic(false, false);
     pendingMedia = { type: 'demo', url: '', name: 'Camera preview' };
     pendingPrompt = '';
     const form = $('#editorForm');
@@ -1114,10 +1444,11 @@
         if (navigator.clipboard && action === 'shareProfile') navigator.clipboard.writeText(window.location.href).catch(() => {});
         showToast(action === 'shareProfile' ? 'Profile link copied to clipboard' : 'Share options are ready');
         break;
+      case 'enableSound':
+        enableAppSound();
+        break;
       case 'mute':
-        target.classList.toggle('muted');
-        setButtonIcon(target, target.classList.contains('muted') ? 'icon-volume' : 'icon-volume');
-        showToast(target.classList.contains('muted') ? 'Sound muted' : 'Sound on');
+        toggleCardAudio(target);
         break;
       case 'author':
         showView('profile');
@@ -1133,6 +1464,9 @@
         break;
       case 'previewMusic':
         previewMusicTrack(target.dataset.trackId);
+        break;
+      case 'previewDeviceMusic':
+        previewDeviceMusic();
         break;
       case 'selectMusic':
         selectMusicTrack(target.dataset.trackId);
@@ -1283,4 +1617,5 @@
   window.addEventListener('offline', () => showToast('You are offline — the prototype is still available'));
 
   updateFeedCard(0);
+  updateSoundUI();
 })();
