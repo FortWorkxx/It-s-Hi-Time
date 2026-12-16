@@ -1273,7 +1273,7 @@ Then open `http://localhost:4173` in a browser. The prototype is designed to wor
 - Responsive Create flow with camera preview, recording timer, upload picker, prompts, caption and hashtag editor, audience/privacy controls, comment/download toggles, draft saving and publish-to-feed/profile behavior.
 - Inbox with conversations, direct-message composer, activity tabs and voice-message preview.
 - Profile with moments, liked and saved tabs, profile actions and creator analytics entry point.
-- Comments drawer with text comments, replies, likes and a simulated voice-note recorder, waveform preview and send flow.
+- Responsive comments drawer/bottom sheet with Top/Newest sorting, text replies, likes, creator voice-comment privacy controls, moderation/reporting actions, deletion for personal comments, optional voice-note transcripts, simulated recording timer/waveform, playback and send/cancel flow.
 - Welcome/login and settings modals, keyboard shortcut support, responsive mobile navigation and accessible controls.
 - Interactive command shortcuts: `H` Home, `D` Discover, `C` Create, `I` Inbox, `P` Profile, `/` search and `⌘/Ctrl + K` Discover search.
 - Global click feedback, active setting rows, online/offline feedback and responsive voice-reply toggles so every prototype control acknowledges interaction.

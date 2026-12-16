@@ -16,6 +16,14 @@
   let pendingMedia = { type: 'demo', url: '', name: 'Camera preview' };
   let pendingPrompt = '';
   let postCount = 0;
+  let activeCommentCount = 436;
+  let activeCommentTarget = null;
+  let replyingTo = '';
+  let commentSortMode = 'top';
+  let voiceCommentAccess = 'everyone';
+  let commentTrigger = null;
+  const voicePlaybackTimers = new WeakMap();
+  const voiceAccessLabels = { everyone: 'Everyone', followers: 'Followers', off: 'Off' };
 
   const showToast = (message) => {
     const toast = $('#toast');
@@ -135,18 +143,26 @@
     touchStartY = null;
   }, { passive: true });
 
+  const getModal = (name) => $(`#${name === 'comments' ? 'commentModal' : `${name}Modal`}`);
   const openModal = (name) => {
-    const modal = $(`#${name}Modal`);
+    const modal = getModal(name);
     if (!modal) return;
     modal.hidden = false;
     setBodyLock(true);
   };
 
   const closeModal = (name) => {
-    const modal = $(`#${name}Modal`);
+    const modal = getModal(name);
     if (!modal) return;
     modal.hidden = true;
-    if (name === 'comments') resetCommentRecorder();
+    if (name === 'comments') {
+      resetCommentRecorder();
+      clearReplyTarget();
+      hideCommentActions();
+      const trigger = commentTrigger;
+      commentTrigger = null;
+      if (trigger instanceof HTMLElement && document.contains(trigger)) setTimeout(() => trigger.focus(), 0);
+    }
     if (!$$('.modal-layer:not([hidden])').length) setBodyLock(false);
   };
 
@@ -162,15 +178,170 @@
     const use = $('use', button);
     if (use) use.setAttribute('href', `#${iconId}`);
   };
+  const parseCompactCount = (value) => {
+    const raw = String(value || '').trim().toLowerCase();
+    const number = Number.parseFloat(raw.replace(/[^0-9.]/g, '')) || 0;
+    return raw.includes('k') ? Math.round(number * 1000) : Math.round(number);
+  };
+  const formatCompactCount = (value) => value >= 1000 ? `${(value / 1000).toFixed(value >= 10000 ? 0 : 1).replace('.0', '')}k` : String(value);
+  const updateCommentCount = (delta = 0) => {
+    activeCommentCount = Math.max(0, activeCommentCount + delta);
+    const titleCount = $('#commentsTitle span');
+    if (titleCount) titleCount.textContent = formatCompactCount(activeCommentCount);
+    const cardCount = $('button[data-action="comments"] b', activeCard() || document);
+    if (cardCount) cardCount.textContent = formatCompactCount(activeCommentCount);
+  };
+  const clearReplyTarget = () => {
+    replyingTo = '';
+    const bar = $('#replyingBar');
+    const input = $('#commentInput');
+    if (bar) bar.hidden = true;
+    if (input) {
+      input.placeholder = 'Add to the conversation…';
+      input.removeAttribute('aria-label');
+    }
+  };
+  const setReplyTarget = (comment) => {
+    const author = $('.comment-meta strong', comment)?.textContent?.replace(/\s+VOICE$/, '') || 'this creator';
+    replyingTo = author;
+    const bar = $('#replyingBar');
+    const label = $('#replyingTo');
+    const input = $('#commentInput');
+    if (bar) bar.hidden = false;
+    if (label) label.textContent = author;
+    if (input) {
+      input.placeholder = `Reply to ${author}…`;
+      input.setAttribute('aria-label', `Reply to ${author}`);
+      input.focus();
+    }
+  };
+  const hideCommentActions = () => {
+    activeCommentTarget = null;
+    const menu = $('#commentActionsMenu');
+    if (menu) menu.hidden = true;
+  };
+  const commentLikeButton = (comment) => $('[data-action="commentLike"]', comment);
+  const getCommentLikeCount = (comment) => parseCompactCount(commentLikeButton(comment)?.textContent || '0');
+  const setCommentLikeCount = (comment, count) => {
+    const button = commentLikeButton(comment);
+    if (!button) return;
+    const textNode = [...button.childNodes].reverse().find((node) => node.nodeType === Node.TEXT_NODE);
+    if (textNode) textNode.nodeValue = ` ${formatCompactCount(Math.max(0, count))}`;
+    else button.append(` ${formatCompactCount(Math.max(0, count))}`);
+  };
+  const commentAgeMinutes = (comment) => {
+    if (comment.dataset.created) return Number(comment.dataset.created);
+    const age = $('.comment-meta small', comment)?.textContent?.trim().toLowerCase() || '';
+    const amount = Number.parseInt(age, 10) || 0;
+    if (age === 'now') return Date.now();
+    if (age.includes('h')) return Date.now() - amount * 60 * 60 * 1000;
+    if (age.includes('d')) return Date.now() - amount * 24 * 60 * 60 * 1000;
+    return Date.now() - amount * 60 * 1000;
+  };
+  const prepareCommentMetadata = () => {
+    $$('#commentList article.comment').forEach((comment, index) => {
+      if (!comment.dataset.created) {
+        const age = $('.comment-meta small', comment)?.textContent?.trim().toLowerCase() || '';
+        const amount = Number.parseInt(age, 10) || 0;
+        const ageMilliseconds = age === 'now' ? 0 : age.includes('d') ? amount * 24 * 60 * 60 * 1000 : age.includes('h') ? amount * 60 * 60 * 1000 : amount * 60 * 1000;
+        comment.dataset.created = String(Date.now() - ageMilliseconds);
+      }
+      if (!comment.dataset.originalOrder) comment.dataset.originalOrder = String(index);
+      comment.dataset.likes = String(getCommentLikeCount(comment));
+    });
+  };
+  const sortComments = (mode = 'top', notify = false) => {
+    const list = $('#commentList');
+    if (!list) return;
+    prepareCommentMetadata();
+    commentSortMode = mode === 'newest' ? 'newest' : 'top';
+    const comments = $$('#commentList article.comment');
+    comments.sort((a, b) => {
+      if (commentSortMode === 'newest') return commentAgeMinutes(b) - commentAgeMinutes(a);
+      return Number(b.dataset.likes || 0) - Number(a.dataset.likes || 0) || Number(a.dataset.originalOrder || 0) - Number(b.dataset.originalOrder || 0);
+    });
+    comments.forEach((comment) => list.appendChild(comment));
+    $$('[data-comment-sort]').forEach((button) => {
+      const selected = button.dataset.commentSort === commentSortMode;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    if (notify) showToast(commentSortMode === 'newest' ? 'Newest comments first' : 'Top comments first');
+  };
+  const updateVoiceAccessUI = () => {
+    const button = $('.comment-privacy');
+    const label = $('.comment-privacy span');
+    const voiceButton = $('#voiceButton');
+    const helper = $('.voice-helper span');
+    const accessLabel = voiceAccessLabels[voiceCommentAccess];
+    if (label) label.textContent = `Voice notes: ${accessLabel}`;
+    if (button) {
+      button.setAttribute('aria-label', `Voice comments: ${accessLabel}. Change who can leave voice comments`);
+      button.dataset.voiceAccess = voiceCommentAccess;
+    }
+    if (voiceButton) {
+      voiceButton.disabled = voiceCommentAccess === 'off';
+      voiceButton.setAttribute('aria-label', voiceCommentAccess === 'off' ? 'Voice comments are off for this moment' : 'Record voice comment');
+    }
+    if (helper) helper.textContent = voiceCommentAccess === 'off' ? 'Voice comments are off for this moment' : 'Tap the mic to leave a voice note';
+  };
+  const syncCommentViewport = () => {
+    const viewport = window.visualViewport;
+    if (!viewport || window.innerWidth > 700) return;
+    document.documentElement.style.setProperty('--comment-viewport-height', `${Math.round(viewport.height)}px`);
+  };
+  const stopVoicePlayback = (button, announce = false) => {
+    const timer = voicePlaybackTimers.get(button);
+    if (timer) clearTimeout(timer);
+    voicePlaybackTimers.delete(button);
+    button.classList.remove('playing');
+    setButtonIcon(button, 'icon-play');
+    button.setAttribute('aria-label', button.closest('.comment-voice-player') ? 'Play voice comment' : 'Play voice note');
+    button.closest('.comment-voice-player, .voice-message')?.classList.remove('playing');
+    if (announce) showToast('Voice note paused');
+  };
+  const toggleVoicePlayback = (button) => {
+    const wasPlaying = button.classList.contains('playing');
+    $$('.voice-play.playing').forEach((playingButton) => stopVoicePlayback(playingButton));
+    if (wasPlaying) {
+      showToast('Voice note paused');
+      return;
+    }
+    const player = button.closest('.comment-voice-player, .voice-message');
+    const durationText = $('.voice-duration', player)?.textContent || $('strong', player)?.textContent || '0:08';
+    const durationParts = durationText.trim().split(':').map(Number);
+    const duration = (durationParts.length > 1 ? durationParts[0] * 60 + durationParts[1] : durationParts[0]) || 8;
+    button.classList.add('playing');
+    setButtonIcon(button, 'icon-pause');
+    button.setAttribute('aria-label', 'Pause voice comment');
+    player?.classList.add('playing');
+    const timer = setTimeout(() => stopVoicePlayback(button), Math.min(duration * 1000, 15000));
+    voicePlaybackTimers.set(button, timer);
+    showToast('Playing voice note');
+  };
 
   const openComments = () => {
     const card = activeCard();
     const title = $('#commentsTitle');
     const context = $('.comment-context');
-    if (card && title) {
-      const count = $('button[data-action="comments"] b', card)?.textContent || '436';
-      title.innerHTML = `Comments <span>${count}</span>`;
+    const sortTop = $('[data-comment-sort="top"]');
+    const sortNewest = $('[data-comment-sort="newest"]');
+    const countText = $('button[data-action="comments"] b', card || document)?.textContent || '436';
+    activeCommentCount = parseCompactCount(countText);
+    commentTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    clearReplyTarget();
+    hideCommentActions();
+    commentSortMode = 'top';
+    if (sortTop && sortNewest) {
+      sortTop.classList.add('active');
+      sortNewest.classList.remove('active');
+      sortTop.setAttribute('aria-selected', 'true');
+      sortNewest.setAttribute('aria-selected', 'false');
+      sortTop.tabIndex = 0;
+      sortNewest.tabIndex = -1;
     }
+    if (title) title.innerHTML = `Comments <span>${formatCompactCount(activeCommentCount)}</span>`;
     if (card && context) {
       const author = card.dataset.author || 'Leila Okafor';
       const initials = author.split(' ').map((part) => part[0]).join('').slice(0, 2);
@@ -181,9 +352,18 @@
       if (name) name.textContent = author;
       if (caption) caption.textContent = card.dataset.caption || 'Join the conversation…';
     }
+    sortComments('top');
+    updateVoiceAccessUI();
+    syncCommentViewport();
     openModal('comments');
-    setTimeout(() => $('#commentInput')?.focus(), 250);
+    if (window.matchMedia?.('(min-width: 701px)').matches) setTimeout(() => $('#commentInput')?.focus(), 250);
   };
+
+  $$('[data-comment-sort]').forEach((button) => {
+    button.addEventListener('click', () => sortComments(button.dataset.commentSort, true));
+  });
+  window.visualViewport?.addEventListener?.('resize', syncCommentViewport);
+  window.visualViewport?.addEventListener?.('scroll', syncCommentViewport);
 
   const toggleFollow = (button) => {
     const isFollowing = button.classList.toggle('following');
@@ -199,20 +379,32 @@
     const list = $('#commentList');
     if (!list || !value.trim()) return;
     const article = document.createElement('article');
-    article.className = 'comment new-comment';
-    article.innerHTML = `<span class="avatar avatar-sage">AM</span><div class="comment-body"><div class="comment-meta"><strong>Amara Miles</strong><small>now</small></div><p>${escapeHtml(value.trim())}</p><div class="comment-tools"><button data-action="commentLike"><svg><use href="#icon-heart"></use></svg> 0</button><button data-action="reply">Reply</button><button data-action="commentMore"><svg><use href="#icon-more"></use></svg></button></div></div>`;
+    article.className = `comment new-comment${replyingTo ? ' reply-comment' : ''}`;
+    article.dataset.own = 'true';
+    article.dataset.created = String(Date.now());
+    const replyReference = replyingTo ? `<small class="reply-reference">Replying to ${escapeHtml(replyingTo)}</small>` : '';
+    article.innerHTML = `<span class="avatar avatar-sage">AM</span><div class="comment-body"><div class="comment-meta"><strong>Amara Miles</strong><small>now</small></div>${replyReference}<p>${escapeHtml(value.trim())}</p><div class="comment-tools"><button data-action="commentLike" aria-label="Like comment" aria-pressed="false"><svg><use href="#icon-heart"></use></svg> 0</button><button data-action="reply">Reply</button><button data-action="commentMore" aria-label="More options for your comment"><svg><use href="#icon-more"></use></svg></button></div></div>`;
     list.appendChild(article);
-    list.scrollTop = list.scrollHeight;
+    updateCommentCount(1);
+    clearReplyTarget();
+    sortComments(commentSortMode);
+    list.scrollTop = commentSortMode === 'newest' ? 0 : list.scrollHeight;
   };
 
   const appendVoiceComment = () => {
     const list = $('#commentList');
     if (!list) return;
     const article = document.createElement('article');
-    article.className = 'comment voice-comment new-comment';
-    article.innerHTML = `<span class="avatar avatar-sage">AM</span><div class="comment-body"><div class="comment-meta"><strong>Amara Miles <span class="voice-tag">VOICE</span></strong><small>now</small></div><div class="comment-voice-player"><button class="voice-play" data-action="playVoice" aria-label="Play voice comment"><svg><use href="#icon-play"></use></svg></button><span class="voice-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="voice-duration">${formatTime(commentSeconds || 8)}</span></div><div class="comment-tools"><button data-action="commentLike"><svg><use href="#icon-heart"></use></svg> 0</button><button data-action="reply">Reply</button><button data-action="commentMore"><svg><use href="#icon-more"></use></svg></button></div></div>`;
+    article.className = `comment voice-comment new-comment${replyingTo ? ' reply-comment' : ''}`;
+    article.dataset.own = 'true';
+    article.dataset.created = String(Date.now());
+    const replyReference = replyingTo ? `<small class="reply-reference">Replying to ${escapeHtml(replyingTo)}</small>` : '';
+    article.innerHTML = `<span class="avatar avatar-sage">AM</span><div class="comment-body"><div class="comment-meta"><strong>Amara Miles <span class="voice-tag">VOICE</span></strong><small>now</small></div>${replyReference}<div class="comment-voice-player"><button class="voice-play" data-action="playVoice" aria-label="Play voice comment"><svg><use href="#icon-play"></use></svg></button><span class="voice-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="voice-duration">${formatTime(commentSeconds || 8)}</span></div><div class="comment-tools"><button data-action="commentLike" aria-label="Like comment" aria-pressed="false"><svg><use href="#icon-heart"></use></svg> 0</button><button data-action="reply">Reply</button><button data-action="transcribeVoice" aria-pressed="false">Transcript</button><button data-action="commentMore" aria-label="More options for your comment"><svg><use href="#icon-more"></use></svg></button></div></div>`;
     list.appendChild(article);
-    list.scrollTop = list.scrollHeight;
+    updateCommentCount(1);
+    clearReplyTarget();
+    sortComments(commentSortMode);
+    list.scrollTop = commentSortMode === 'newest' ? 0 : list.scrollHeight;
   };
 
   const formatTime = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
@@ -222,14 +414,21 @@
     const mic = $('#voiceButton');
     if (!bar || !mic) return;
     bar.hidden = false;
+    bar.classList.toggle('is-recording', recording);
+    bar.classList.toggle('is-ready', !recording);
     mic.classList.toggle('recording', recording);
-    const description = bar.querySelector('span:nth-of-type(2)');
+    const description = bar.querySelector('.recording-label');
     const done = $('#stopRecording');
     if (description) description.textContent = recording ? 'Recording voice note' : 'Voice note ready to send';
     if (done) done.textContent = recording ? 'Done' : 'Send';
+    bar.setAttribute('aria-label', recording ? 'Recording voice note' : 'Voice note ready to send');
   };
 
   const startCommentRecording = () => {
+    if (voiceCommentAccess === 'off') {
+      showToast('Voice comments are off for this moment');
+      return;
+    }
     isRecordingComment = true;
     hasVoiceRecording = false;
     commentSeconds = 0;
@@ -261,7 +460,10 @@
     commentTimerId = null;
     const bar = $('#recordingBar');
     const mic = $('#voiceButton');
-    if (bar) bar.hidden = true;
+    if (bar) {
+      bar.hidden = true;
+      bar.classList.remove('is-recording', 'is-ready');
+    }
     if (mic) mic.classList.remove('recording');
   };
 
@@ -273,7 +475,20 @@
     const done = $('#stopRecording');
     if (done) done.textContent = 'Done';
   };
+  const cycleVoiceCommentAccess = () => {
+    const modes = ['everyone', 'followers', 'off'];
+    const next = modes[(modes.indexOf(voiceCommentAccess) + 1) % modes.length];
+    voiceCommentAccess = next;
+    if (next === 'off' && (isRecordingComment || hasVoiceRecording)) resetCommentRecorder();
+    updateVoiceAccessUI();
+    showToast(next === 'everyone' ? 'Everyone can leave voice comments' : next === 'followers' ? 'Only followers can leave voice comments' : 'Voice comments turned off for this moment');
+  };
 
+  $('#cancelReply')?.addEventListener('click', () => {
+    clearReplyTarget();
+    showToast('Reply cancelled');
+    $('#commentInput')?.focus();
+  });
   $('#voiceButton')?.addEventListener('click', () => {
     if (isRecordingComment) stopCommentRecording();
     else if (hasVoiceRecording) {
@@ -312,6 +527,86 @@
       $('#sendComment')?.click();
     }
   });
+
+  const openCommentActions = (button) => {
+    const menu = $('#commentActionsMenu');
+    const comment = button.closest('.comment');
+    if (!menu || !comment) return;
+    if (activeCommentTarget === comment && !menu.hidden) {
+      hideCommentActions();
+      return;
+    }
+    activeCommentTarget = comment;
+    const deleteButton = $('[data-action="commentMenuDelete"]', menu);
+    if (deleteButton) {
+      deleteButton.classList.toggle('is-disabled', !comment.dataset.own);
+      deleteButton.setAttribute('aria-disabled', String(!comment.dataset.own));
+      deleteButton.setAttribute('aria-label', comment.dataset.own ? 'Delete your comment' : 'Delete comment, unavailable for someone else\'s comment');
+    }
+    menu.hidden = false;
+    menu.setAttribute('aria-label', `Options for ${$('.comment-meta strong', comment)?.textContent?.replace(/\s+VOICE$/, '') || 'comment'}`);
+  };
+  const deleteActiveComment = () => {
+    const comment = activeCommentTarget;
+    if (!comment) return;
+    if (!comment.dataset.own) {
+      hideCommentActions();
+      showToast('You can only delete your own comments');
+      return;
+    }
+    const confirmed = typeof window.confirm !== 'function' || window.confirm('Delete this comment?');
+    if (!confirmed) {
+      hideCommentActions();
+      showToast('Comment kept');
+      return;
+    }
+    const playing = $('.voice-play.playing', comment);
+    if (playing) stopVoicePlayback(playing);
+    comment.remove();
+    updateCommentCount(-1);
+    hideCommentActions();
+    showToast('Comment deleted');
+  };
+  const reportActiveComment = () => {
+    const comment = activeCommentTarget;
+    if (!comment) return;
+    if (comment.dataset.reported === 'true') {
+      hideCommentActions();
+      showToast('This comment is already with moderation');
+      return;
+    }
+    comment.dataset.reported = 'true';
+    comment.classList.add('reported-comment');
+    hideCommentActions();
+    showToast('Thanks — comment sent to moderation');
+  };
+  const toggleCommentTranscript = (button) => {
+    const comment = button.closest('.voice-comment');
+    if (!comment) return;
+    let transcript = $('.voice-transcript', comment);
+    if (!transcript) {
+      transcript = document.createElement('p');
+      transcript.className = 'voice-transcript';
+      const author = $('.comment-meta strong', comment)?.textContent?.replace(/\s+VOICE$/, '') || 'This creator';
+      transcript.textContent = author === 'Nia Rowe' ? 'This moment feels like a little exhale. I hope you get to keep some of that light today.' : `${author} shared a voice note for this moment.`;
+      $('.comment-voice-player', comment)?.after(transcript);
+    }
+    const visible = !transcript.hidden;
+    transcript.hidden = visible;
+    button.setAttribute('aria-pressed', String(!visible));
+    button.textContent = visible ? 'Transcript' : 'Hide transcript';
+    showToast(visible ? 'Transcript hidden' : 'Transcript shown');
+  };
+  const toggleCommentLike = (button) => {
+    const comment = button.closest('.comment');
+    if (!comment) return;
+    const liked = button.classList.toggle('liked');
+    const current = getCommentLikeCount(comment);
+    setCommentLikeCount(comment, current + (liked ? 1 : -1));
+    comment.dataset.likes = String(getCommentLikeCount(comment));
+    button.setAttribute('aria-pressed', String(liked));
+    showToast(liked ? 'Comment liked' : 'Like removed');
+  };
 
   const filterMosaic = () => {
     const query = ($('#discoverSearch')?.value || '').trim().toLowerCase();
@@ -603,7 +898,9 @@
   }, true);
 
   document.addEventListener('click', (event) => {
-    const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
+    const clickedElement = event.target instanceof Element ? event.target : null;
+    if (activeCommentTarget && !clickedElement?.closest('#commentActionsMenu') && !clickedElement?.closest('[data-action="commentMore"]')) hideCommentActions();
+    const target = clickedElement?.closest('[data-action]');
     if (!target) return;
     const action = target.dataset.action;
     switch (action) {
@@ -643,9 +940,23 @@
         showToast('Opening moment in your feed');
         break;
       case 'more':
-      case 'commentMore':
       case 'conversationMore':
         showToast('More options are coming to the prototype');
+        break;
+      case 'commentMore':
+        openCommentActions(target);
+        break;
+      case 'commentMenuDelete':
+        deleteActiveComment();
+        break;
+      case 'commentMenuReport':
+        reportActiveComment();
+        break;
+      case 'closeCommentMenu':
+        hideCommentActions();
+        break;
+      case 'voicePrivacy':
+        cycleVoiceCommentAccess();
         break;
       case 'moreTrending':
         showToast('Trending options are ready to explore');
@@ -671,23 +982,26 @@
         showToast(`${target.dataset.setting} selected`);
         break;
       case 'commentLike':
-        target.classList.toggle('liked');
-        showToast(target.classList.contains('liked') ? 'Comment liked' : 'Like removed');
+        toggleCommentLike(target);
         break;
       case 'reply': {
-        const input = $('#commentInput');
-        const author = target.closest('.comment')?.querySelector('.comment-meta strong')?.textContent || 'them';
-        if (input) { input.value = `@${author.replace(/\s+VOICE/, '')} `; input.focus(); }
+        const comment = target.closest('.comment');
+        if (comment) {
+          setReplyTarget(comment);
+          showToast(`Replying to ${$('.comment-meta strong', comment)?.textContent?.replace(/\s+VOICE$/, '') || 'this comment'}`);
+        }
         break;
       }
+      case 'transcribeVoice':
+        toggleCommentTranscript(target);
+        break;
       case 'emoji': {
         const input = $('#commentInput');
         if (input) { input.value += ' ✦'; input.focus(); }
         break;
       }
       case 'playVoice':
-        target.classList.toggle('playing');
-        showToast(target.classList.contains('playing') ? 'Playing voice note' : 'Voice note paused');
+        toggleVoicePlayback(target);
         break;
       case 'compose':
         showView('inbox');
@@ -747,6 +1061,11 @@
       $('#discoverSearch')?.focus();
     }
     if (event.key === 'Escape') {
+      if (activeCommentTarget && $('#commentModal') && !$('#commentModal').hidden) {
+        hideCommentActions();
+        event.preventDefault();
+        return;
+      }
       ['comments', 'editor', 'auth', 'settings'].forEach((name) => {
         const modal = $(`#${name}Modal`);
         if (modal && !modal.hidden) closeModal(name);
