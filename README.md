@@ -1268,9 +1268,10 @@ Then open `http://localhost:4173` in a browser. The prototype is designed to wor
 - Premium navy, gold and black Hi Time visual identity.
 - Dark glass-blue default theme with gold outlines and royal-blue interactions.
 - Light and System theme modes in Settings, with glass-white surfaces, dark-blue outlines and gold interactions for Light mode.
-- Portrait-first Home feed with For You / Following tabs, vertical feed navigation, likes, saves, follows, mute and share feedback.
+- Centered portrait-first Home feed for desktop and tablet screens with For You / Following tabs, vertical feed navigation, likes, saves, follows, mute and share feedback.
 - Discover search, filters, trending hashtags, creator suggestions and a visual moment grid.
-- Responsive Create flow with camera preview, recording timer, upload picker, prompts, caption and hashtag editor, audience/privacy controls, comment/download toggles, draft saving and publish-to-feed/profile behavior.
+- Responsive Create flow with camera preview, recording timer, upload picker, prompts, caption and hashtag editor, audience/privacy controls, comment/download toggles, soundtrack attachment, draft saving and publish-to-feed/profile behavior.
+- Music picker with searchable global genre/artist metadata, preview controls, device audio attachment and music details carried into the editor preview and published feed card.
 - Inbox with conversations, direct-message composer, activity tabs and voice-message preview.
 - Profile with moments, liked and saved tabs, profile actions and creator analytics entry point.
 - Responsive comments drawer/bottom sheet with Top/Newest sorting, text replies, likes, creator voice-comment privacy controls, moderation/reporting actions, deletion for personal comments, optional voice-note transcripts, simulated recording timer/waveform, playback and send/cancel flow.

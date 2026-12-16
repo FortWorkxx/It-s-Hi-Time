@@ -22,8 +22,34 @@
   let commentSortMode = 'top';
   let voiceCommentAccess = 'everyone';
   let commentTrigger = null;
+  let selectedMusic = null;
+  let musicSource = 'library';
+  let musicGenre = 'all';
+  let musicPreviewAudio = null;
+  let musicPreviewTrackId = '';
+  let musicPreviewTimerId = null;
   const voicePlaybackTimers = new WeakMap();
   const voiceAccessLabels = { everyone: 'Everyone', followers: 'Followers', off: 'Off' };
+  const musicLibrary = [
+    { id: 'lagos-after-rain', title: 'Lagos After Rain', artist: 'Kemi Ade', genre: 'afrobeats', region: 'Nigeria', duration: '2:48', mood: 'Warm' },
+    { id: 'midnight-accra', title: 'Midnight in Accra', artist: 'Kojo Waves', genre: 'afrobeats', region: 'Ghana', duration: '3:12', mood: 'Late night' },
+    { id: 'neon-kyoto', title: 'Neon Kyoto', artist: 'Hana Mori', genre: 'pop', region: 'Japan', duration: '2:36', mood: 'Bright' },
+    { id: 'golden-hour-radio', title: 'Golden Hour Radio', artist: 'Luma Sol', genre: 'pop', region: 'Brazil', duration: '2:59', mood: 'Sunlit' },
+    { id: 'marrakech-moon', title: 'Marrakech Moon', artist: 'Yara Nouri', genre: 'global', region: 'Morocco', duration: '3:41', mood: 'Cinematic' },
+    { id: 'cape-town-calling', title: 'Cape Town Calling', artist: 'The Coastline', genre: 'afrobeats', region: 'South Africa', duration: '2:44', mood: 'Moving' },
+    { id: 'soft-static', title: 'Soft Static', artist: 'Nia Bloom', genre: 'rnb', region: 'United Kingdom', duration: '3:08', mood: 'Slow' },
+    { id: 'monsoon-letters', title: 'Monsoon Letters', artist: 'Arjun Vale', genre: 'global', region: 'India', duration: '3:27', mood: 'Reflective' },
+    { id: 'nordic-light', title: 'Nordic Light', artist: 'Freja Bloom', genre: 'electronic', region: 'Sweden', duration: '3:18', mood: 'Airy' },
+    { id: 'island-static', title: 'Island Static', artist: 'Mako & Blue', genre: 'global', region: 'Jamaica', duration: '2:52', mood: 'Easy' },
+    { id: 'silk-road-sunrise', title: 'Silk Road Sunrise', artist: 'Aylin K', genre: 'global', region: 'Türkiye', duration: '3:36', mood: 'Open' },
+    { id: 'quiet-orbit', title: 'Quiet Orbit', artist: 'Nova Sunday', genre: 'electronic', region: 'Canada', duration: '2:40', mood: 'Dreamy' },
+    { id: 'concrete-poetry', title: 'Concrete Poetry', artist: 'Dami Verse', genre: 'hiphop', region: 'Nigeria', duration: '2:57', mood: 'Confident' },
+    { id: 'paper-planes', title: 'Paper Planes', artist: 'The Sunday Club', genre: 'rock', region: 'Ireland', duration: '3:22', mood: 'Uplifting' },
+    { id: 'blue-note-dawn', title: 'Blue Note Dawn', artist: 'Amara Keys', genre: 'jazz', region: 'France', duration: '4:02', mood: 'Velvet' },
+    { id: 'a-thousand-rooms', title: 'A Thousand Rooms', artist: 'Solenne', genre: 'classical', region: 'France', duration: '3:48', mood: 'Piano' },
+    { id: 'night-market', title: 'Night Market', artist: 'DJ Kairo', genre: 'house', region: 'Germany', duration: '3:05', mood: 'Dance' },
+    { id: 'kora-sky', title: 'Kora Sky', artist: 'Sira Faye', genre: 'folk', region: 'Senegal', duration: '3:14', mood: 'Earthy' }
+  ];
 
   const showToast = (message) => {
     const toast = $('#toast');
@@ -163,6 +189,7 @@
       commentTrigger = null;
       if (trigger instanceof HTMLElement && document.contains(trigger)) setTimeout(() => trigger.focus(), 0);
     }
+    if (name === 'music') stopMusicPreview();
     if (!$$('.modal-layer:not([hidden])').length) setBodyLock(false);
   };
 
@@ -653,6 +680,162 @@
 
   const formatPostTags = (value) => value.trim().split(/\s+/).filter(Boolean).map((tag) => tag.startsWith('#') ? tag : `#${tag}`).join(' ');
 
+  const musicGenreLabels = { all: 'All genres', afrobeats: 'Afrobeats', pop: 'Pop', rnb: 'R&B', electronic: 'Electronic', global: 'Global', hiphop: 'Hip-hop', rock: 'Rock', jazz: 'Jazz', classical: 'Classical', house: 'House', folk: 'Folk', custom: 'Device audio' };
+  const musicDisplayLabel = (music) => music ? `${music.title} · ${music.artist}` : '';
+  const syncMusicPreviewButtons = () => {
+    $$('#musicResults [data-action="previewMusic"]').forEach((button) => {
+      const playing = button.dataset.trackId === musicPreviewTrackId;
+      setButtonIcon(button, playing ? 'icon-pause' : 'icon-play');
+      button.classList.toggle('playing', playing);
+      button.setAttribute('aria-label', `${playing ? 'Pause' : 'Preview'} ${button.dataset.trackTitle || 'music track'}`);
+    });
+  };
+  const stopMusicPreview = () => {
+    clearTimeout(musicPreviewTimerId);
+    musicPreviewTimerId = null;
+    if (musicPreviewAudio) {
+      musicPreviewAudio.pause();
+      musicPreviewAudio.currentTime = 0;
+      musicPreviewAudio = null;
+    }
+    musicPreviewTrackId = '';
+    syncMusicPreviewButtons();
+  };
+  const updateMusicUI = () => {
+    const attachmentTitle = $('#musicAttachmentTitle');
+    const attachmentMeta = $('#musicAttachmentMeta');
+    const pickButton = $('#openMusicPicker');
+    const clearButton = $('#clearMusic');
+    const editorButton = $('#editorMusicButton');
+    const editorLabel = $('#editorMusicLabel');
+    const devicePreview = $('#musicDevicePreview');
+    const deviceName = $('#musicDeviceName');
+    const deviceMeta = $('#musicDeviceMeta');
+    const hasMusic = Boolean(selectedMusic);
+    if (attachmentTitle) attachmentTitle.textContent = hasMusic ? selectedMusic.title : 'Add a soundtrack';
+    if (attachmentMeta) attachmentMeta.textContent = hasMusic ? `${selectedMusic.artist} · ${musicGenreLabels[selectedMusic.genre] || 'Music'} · ${selectedMusic.duration}` : 'Choose from the Hi Time library or your device.';
+    if (pickButton) {
+      const label = $('span', pickButton);
+      if (label) label.textContent = hasMusic ? 'Change music' : 'Choose music';
+      pickButton.classList.toggle('selected', hasMusic);
+    }
+    if (clearButton) clearButton.hidden = !hasMusic;
+    if (editorLabel) editorLabel.textContent = hasMusic ? musicDisplayLabel(selectedMusic) : 'Choose a soundtrack';
+    if (editorButton) {
+      editorButton.classList.toggle('selected', hasMusic);
+      editorButton.setAttribute('aria-label', hasMusic ? `Change attached music: ${musicDisplayLabel(selectedMusic)}` : 'Choose music for this moment');
+    }
+    if (devicePreview) devicePreview.hidden = selectedMusic?.source !== 'device';
+    if (deviceName && selectedMusic?.source === 'device') deviceName.textContent = selectedMusic.name || selectedMusic.title;
+    if (deviceMeta && selectedMusic?.source === 'device') deviceMeta.textContent = 'Audio file ready to attach';
+  };
+  const setSelectedMusic = (music, notify = false) => {
+    if (selectedMusic?.source === 'device' && selectedMusic.url && selectedMusic.url !== music?.url) URL.revokeObjectURL(selectedMusic.url);
+    stopMusicPreview();
+    selectedMusic = music;
+    updateMusicUI();
+    renderEditorPreview();
+    if (notify && music) showToast(`Attached ${music.title} · ${music.artist}`);
+  };
+  const clearSelectedMusic = (notify = true) => {
+    if (!selectedMusic) return;
+    const oldTitle = selectedMusic.title;
+    setSelectedMusic(null);
+    const input = $('#musicDeviceInput');
+    if (input) input.value = '';
+    if (notify) showToast(`Removed ${oldTitle} from this moment`);
+  };
+  const renderMusicResults = () => {
+    const results = $('#musicResults');
+    if (!results) return;
+    const query = ($('#musicSearch')?.value || '').trim().toLowerCase();
+    const visibleTracks = musicLibrary.filter((track) => {
+      const matchesGenre = musicGenre === 'all' || track.genre === musicGenre;
+      const searchText = `${track.title} ${track.artist} ${track.genre} ${track.region} ${track.mood}`.toLowerCase();
+      return matchesGenre && (!query || searchText.includes(query));
+    });
+    if (!visibleTracks.length) {
+      results.innerHTML = '<div class="music-empty"><svg><use href="#icon-search"></use></svg><strong>No tracks found</strong><span>Try another song, singer or genre.</span></div>';
+      return;
+    }
+    results.innerHTML = visibleTracks.map((track) => {
+      const selected = selectedMusic?.id === track.id;
+      const genreLabel = musicGenreLabels[track.genre] || track.genre;
+      return `<article class="music-track${selected ? ' selected' : ''}" data-track-id="${track.id}" role="listitem"><span class="music-track-art genre-${track.genre}" aria-hidden="true"><svg><use href="#icon-music"></use></svg><i></i></span><span class="music-track-copy"><strong>${escapeHtml(track.title)}</strong><small>${escapeHtml(track.artist)} · ${escapeHtml(track.region)}</small><em>${escapeHtml(genreLabel)} · ${escapeHtml(track.duration)} · ${escapeHtml(track.mood)}</em></span><button type="button" class="music-preview-button" data-action="previewMusic" data-track-id="${track.id}" data-track-title="${escapeHtml(track.title)}" aria-label="Preview ${escapeHtml(track.title)}"><svg><use href="#icon-play"></use></svg></button><button type="button" class="music-use-button" data-action="selectMusic" data-track-id="${track.id}">${selected ? 'Selected' : 'Use'}</button></article>`;
+    }).join('');
+    syncMusicPreviewButtons();
+  };
+  const setMusicSource = (source) => {
+    musicSource = source === 'device' ? 'device' : 'library';
+    $$('[data-music-source]').forEach((button) => {
+      const selected = button.dataset.musicSource === musicSource;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    const libraryPanel = $('#musicLibraryPanel');
+    const devicePanel = $('#musicDevicePanel');
+    if (libraryPanel) libraryPanel.hidden = musicSource !== 'library';
+    if (devicePanel) devicePanel.hidden = musicSource !== 'device';
+    if (musicSource === 'library') renderMusicResults();
+    updateMusicUI();
+  };
+  const previewMusicTrack = (trackId) => {
+    if (musicPreviewTrackId === trackId) {
+      stopMusicPreview();
+      showToast('Music preview paused');
+      return;
+    }
+    const track = musicLibrary.find((item) => item.id === trackId);
+    if (!track) return;
+    stopMusicPreview();
+    musicPreviewTrackId = track.id;
+    syncMusicPreviewButtons();
+    musicPreviewTimerId = setTimeout(() => stopMusicPreview(), 3200);
+    showToast(`Previewing ${track.title} · ${track.artist}`);
+  };
+  const selectMusicTrack = (trackId) => {
+    const track = musicLibrary.find((item) => item.id === trackId);
+    if (!track) return;
+    setSelectedMusic({ ...track, source: 'library' }, true);
+    closeModal('music');
+  };
+  const openMusicPicker = () => {
+    setMusicSource(selectedMusic?.source === 'device' ? 'device' : 'library');
+    renderMusicResults();
+    openModal('music');
+    if (musicSource === 'library' && window.matchMedia?.('(min-width: 701px)').matches) setTimeout(() => $('#musicSearch')?.focus(), 150);
+  };
+  const handleDeviceMusic = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+      event.target.value = '';
+      showToast('That audio file is larger than 20 MB');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const title = file.name.replace(/\.[^/.]+$/, '') || 'Device audio';
+    setSelectedMusic({ id: `device-${Date.now()}`, source: 'device', title, artist: 'From your device', genre: 'custom', region: 'Your device', duration: 'Audio file', name: file.name, url }, true);
+    setMusicSource('device');
+  };
+  $$('[data-music-source]').forEach((button) => button.addEventListener('click', () => setMusicSource(button.dataset.musicSource)));
+  $$('[data-music-genre]').forEach((button) => button.addEventListener('click', () => {
+    musicGenre = button.dataset.musicGenre || 'all';
+    $$('[data-music-genre]').forEach((item) => {
+      const selected = item === button;
+      item.classList.toggle('active', selected);
+      item.setAttribute('aria-selected', String(selected));
+    });
+    renderMusicResults();
+  }));
+  $('#musicSearch')?.addEventListener('input', renderMusicResults);
+  $('#musicDeviceInput')?.addEventListener('change', handleDeviceMusic);
+  $('#openMusicPicker')?.addEventListener('click', openMusicPicker);
+  $('#editorMusicButton')?.addEventListener('click', openMusicPicker);
+  $('#clearMusic')?.addEventListener('click', () => clearSelectedMusic());
+  renderMusicResults();
+
   const renderEditorPreview = () => {
     const preview = $('#editorPreview');
     if (!preview) return;
@@ -668,8 +851,10 @@
     } else if (pendingMedia.type === 'recording') {
       art = '<div class="editor-preview-art editor-capture-art"><span class="editor-preview-mark">YOUR MOMENT</span><span class="editor-preview-status"><svg><use href="#icon-video"></use></svg> CAPTURED</span></div>';
     }
-    preview.innerHTML = `${art}<div class="editor-preview-copy"><span class="mini-label"><span class="gold-dot"></span> PREVIEW</span><p id="editorPreviewCaption">${safeCaption}</p><small id="editorPreviewTags">${safeTags}</small></div>`;
+    const musicMarkup = selectedMusic ? `<small id="editorPreviewMusic" class="editor-preview-music"><svg><use href="#icon-music"></use></svg><span>${escapeHtml(musicDisplayLabel(selectedMusic))}</span></small>` : '<small id="editorPreviewMusic" class="editor-preview-music" hidden><svg><use href="#icon-music"></use></svg><span></span></small>';
+    preview.innerHTML = `${art}<div class="editor-preview-copy"><span class="mini-label"><span class="gold-dot"></span> PREVIEW</span><p id="editorPreviewCaption">${safeCaption}</p><small id="editorPreviewTags">${safeTags}</small>${musicMarkup}</div>`;
   };
+  updateMusicUI();
 
   const openEditor = (prompt = '') => {
     if (prompt && !$('#postCaption')?.value.trim()) {
@@ -701,6 +886,7 @@
     const privacy = $('#postPrivacy')?.value || 'Everyone';
     const allowComments = $('#postAllowComments')?.checked ?? true;
     const allowDownloads = $('#postAllowDownloads')?.checked ?? false;
+    const music = selectedMusic ? { ...selectedMusic } : null;
     const media = { ...pendingMedia };
     const stage = $('#feedStage');
     if (!stage) return;
@@ -713,11 +899,16 @@
     article.dataset.privacy = privacy;
     article.dataset.allowComments = String(allowComments);
     article.dataset.allowDownloads = String(allowDownloads);
+    if (music) {
+      article.dataset.musicTitle = music.title;
+      article.dataset.musicArtist = music.artist;
+      article.dataset.musicSource = music.source;
+    }
     let art = '<div class="video-art user-post-media user-post-demo"><div class="user-post-orbit"></div><span class="user-post-wordmark">HI TIME</span><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>';
     if (media.type === 'image' && media.url) art = `<div class="video-art user-post-media"><img class="user-media" src="${escapeHtml(media.url)}" alt="${escapeHtml(caption)}" /><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>`;
     if (media.type === 'video' && media.url) art = `<div class="video-art user-post-media"><video class="user-media" src="${escapeHtml(media.url)}" autoplay muted loop playsinline></video><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>`;
     if (media.type === 'recording') art = '<div class="video-art user-post-media user-post-capture"><div class="user-post-orbit"></div><span class="user-post-wordmark">CAPTURED<br /><em>in the moment</em></span><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>';
-    article.innerHTML = `${art}<div class="video-vignette"></div><div class="video-topline"><span class="live-signal"><i></i> JUST NOW</span><button class="video-more" data-action="more" aria-label="More options"><svg><use href="#icon-more"></use></svg></button></div><div class="video-caption"><div class="creator-line"><button class="avatar avatar-sage avatar-small" data-action="author">AM</button><button class="creator-name" data-action="author">Amara Miles</button><button class="follow-link following" data-action="follow">Following</button></div><p>${escapeHtml(caption)}</p><div class="tag-line">${tags.split(' ').map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div><div class="audio-line"><svg><use href="#icon-music"></use></svg><span>Original sound · Amara Miles</span><span class="equalizer"><i></i><i></i><i></i></span></div></div><div class="video-actions"><button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>0</b></button><button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>0</b></button><button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button><button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button><button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button></div>`;
+    article.innerHTML = `${art}<div class="video-vignette"></div><div class="video-topline"><span class="live-signal"><i></i> JUST NOW</span><button class="video-more" data-action="more" aria-label="More options"><svg><use href="#icon-more"></use></svg></button></div><div class="video-caption"><div class="creator-line"><button class="avatar avatar-sage avatar-small" data-action="author">AM</button><button class="creator-name" data-action="author">Amara Miles</button><button class="follow-link following" data-action="follow">Following</button></div><p>${escapeHtml(caption)}</p><div class="tag-line">${tags.split(' ').map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div><div class="audio-line"><svg><use href="#icon-music"></use></svg><span>${music ? `${escapeHtml(music.title)} · ${escapeHtml(music.artist)}` : 'Original sound · Amara Miles'}</span><span class="equalizer"><i></i><i></i><i></i></span></div></div><div class="video-actions"><button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>0</b></button><button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>0</b></button><button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button><button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button><button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button></div>`;
     stage.prepend(article);
     addPublishedMomentToProfile(media);
     postCount += 1;
@@ -726,6 +917,7 @@
     showView('home');
     updateFeedCard(0);
     showToast(`Moment posted to ${privacy.toLowerCase()} · ${postCount} shared`);
+    clearSelectedMusic(false);
     pendingMedia = { type: 'demo', url: '', name: 'Camera preview' };
     pendingPrompt = '';
     const form = $('#editorForm');
@@ -938,6 +1130,18 @@
         closeModal('comments');
         showView('home');
         showToast('Opening moment in your feed');
+        break;
+      case 'previewMusic':
+        previewMusicTrack(target.dataset.trackId);
+        break;
+      case 'selectMusic':
+        selectMusicTrack(target.dataset.trackId);
+        break;
+      case 'clearDeviceMusic':
+        clearSelectedMusic();
+        break;
+      case 'openMusicDevice':
+        $('#musicDeviceInput')?.click();
         break;
       case 'more':
       case 'conversationMore':
