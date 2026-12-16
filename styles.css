@@ -2321,3 +2321,97 @@ html[data-theme] .sound-disc:not(.muted) {
     margin-bottom: 18px;
   }
 }
+
+/* Full-height Home viewing canvas ------------------------------------------
+   Desktop and tablet viewers fill the available vertical stage from top to
+   bottom while keeping the video itself portrait. Home context controls float
+   above the canvas instead of pushing it down.
+*/
+@media (min-width: 701px) {
+  #homeView {
+    position: relative;
+    height: 100svh;
+    min-height: 100svh;
+    padding: 0;
+    overflow: hidden;
+  }
+  #homeView .home-header {
+    position: absolute;
+    z-index: 6;
+    top: 24px;
+    right: 0;
+    left: 0;
+    width: min(100% - 48px, 980px);
+    max-width: 980px;
+    margin: 0 auto;
+    pointer-events: none;
+  }
+  #homeView .home-header > * {
+    pointer-events: auto;
+  }
+  #homeView .feed-tabs {
+    position: absolute;
+    z-index: 6;
+    top: 106px;
+    right: 0;
+    left: 0;
+    width: min(100% - 48px, 980px);
+    max-width: 980px;
+    margin: 0 auto;
+    pointer-events: auto;
+  }
+  #homeView .home-layout {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 100%;
+    margin: 0;
+  }
+  #homeView .feed-column {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    justify-content: center;
+  }
+  #homeView .feed-stage {
+    width: min(520px, calc(100svh * .5625));
+    height: 100%;
+    max-height: none;
+  }
+  #homeView .video-card {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: 9 / 16;
+    border-radius: 0;
+  }
+  #homeView .video-art,
+  #homeView .video-vignette {
+    border-radius: inherit;
+  }
+  #homeView .feed-controls {
+    position: absolute;
+    z-index: 7;
+    right: 0;
+    bottom: 18px;
+    left: 0;
+    width: min(520px, calc(100svh * .5625));
+    margin: 0 auto;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 900px) {
+  #homeView {
+    height: calc(100svh - 68px);
+    min-height: calc(100svh - 68px);
+  }
+  #homeView .feed-stage {
+    width: min(520px, calc((100svh - 68px) * .5625));
+  }
+  #homeView .feed-controls {
+    bottom: 76px;
+    width: min(520px, calc((100svh - 68px) * .5625));
+  }
+}
