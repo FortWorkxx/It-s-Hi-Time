@@ -2435,3 +2435,23 @@ html[data-theme] .sound-disc:not(.muted) {
 #homeView .home-header .has-notification {
   display: none;
 }
+
+/* Give the portrait viewer more of the desktop/tablet canvas. */
+@media (min-width: 701px) {
+  #homeView .home-layout,
+  #homeView .home-header,
+  #homeView .feed-tabs {
+    width: min(100%, 980px);
+    max-width: 980px;
+  }
+  #homeView .feed-stage,
+  #homeView .feed-controls {
+    width: min(520px, calc((100svh - 150px) * .5625));
+  }
+  #homeView .home-header {
+    margin-bottom: 24px;
+  }
+  #homeView .feed-tabs {
+    margin-bottom: 18px;
+  }
+}
