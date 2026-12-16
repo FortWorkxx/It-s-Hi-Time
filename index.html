@@ -138,7 +138,7 @@
                   <div class="video-actions"><button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>24.1k</b></button><button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>611</b></button><button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button><button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button><button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button></div>
                 </article>
               </div>
-              <div class="feed-controls"><button class="feed-control" id="previousVideo" aria-label="Previous video"><svg><use href="#icon-chevron-up"></use></svg></button><div class="feed-counter"><strong id="feedCurrent">01</strong><span>/ 03</span></div><button class="feed-control" id="nextVideo" aria-label="Next video"><svg><use href="#icon-chevron-down"></use></svg></button><span class="feed-hint"><svg><use href="#icon-swipe"></use></svg> Scroll to explore</span></div>
+              <div class="feed-controls"><button class="feed-control" id="previousVideo" aria-label="Previous video"><svg><use href="#icon-chevron-up"></use></svg></button><div class="feed-counter"><strong id="feedCurrent">01</strong><span id="feedTotal">/ 03</span></div><button class="feed-control" id="nextVideo" aria-label="Next video"><svg><use href="#icon-chevron-down"></use></svg></button><span class="feed-hint"><svg><use href="#icon-swipe"></use></svg> Scroll to explore</span></div>
             </div>
 
             <aside class="home-sidebar">
@@ -195,6 +195,37 @@
           </div>
           <div class="create-footer"><span><svg><use href="#icon-shield"></use></svg> You control who sees your content.</span><button class="text-button" data-modal="settings">Review privacy settings <svg><use href="#icon-arrow-up-right"></use></svg></button></div>
         </section>
+
+        <div class="modal-layer" id="editorModal" hidden>
+          <div class="modal-backdrop" data-close="editor"></div>
+          <div class="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+            <div class="editor-header">
+              <div><span class="eyebrow">MAKE IT YOURS</span><h2 id="editorTitle">Edit your <em>moment.</em></h2></div>
+              <button class="icon-button" data-close="editor" aria-label="Close editor"><svg><use href="#icon-x"></use></svg></button>
+            </div>
+            <div class="editor-layout">
+              <div class="editor-preview" id="editorPreview" aria-label="Moment preview">
+                <div class="editor-preview-art editor-demo-art"><span class="editor-preview-mark">HI TIME</span><span class="editor-preview-status"><svg><use href="#icon-sparkle"></use></svg> READY TO SHARE</span></div>
+                <div class="editor-preview-copy"><span class="mini-label"><span class="gold-dot"></span> PREVIEW</span><p id="editorPreviewCaption">Your next moment starts here.</p><small id="editorPreviewTags">#hTime</small></div>
+              </div>
+              <form class="editor-form" id="editorForm">
+                <div class="editor-form-intro"><span class="mini-label"><span class="gold-dot"></span> FINAL TOUCHES</span><p>Give your moment a voice, a mood and an audience before you post.</p></div>
+                <label class="editor-field"><span class="editor-label-row"><strong>Caption</strong><small><span id="captionCount">0</span> / 150</small></span><textarea id="postCaption" maxlength="150" rows="3" placeholder="Tell your story…"></textarea></label>
+                <label class="editor-field"><span class="editor-label-row"><strong>Hashtags</strong><small>Optional</small></span><input id="postTags" type="text" placeholder="#slowmornings #madebyme" autocomplete="off" /></label>
+                <div class="editor-field-row">
+                  <label class="editor-field"><span class="editor-label-row"><strong>Who can view</strong></span><span class="select-wrap"><select id="postPrivacy"><option value="Everyone">Everyone</option><option value="Followers">Followers</option><option value="Only me">Only me</option></select><svg><use href="#icon-chevron-down"></use></svg></span></label>
+                  <label class="editor-field"><span class="editor-label-row"><strong>Cover</strong><small>Auto</small></span><button type="button" class="cover-picker" id="coverPicker"><span class="cover-picker-thumb"></span><span>Choose cover</span><svg><use href="#icon-chevron-right"></use></svg></button></label>
+                </div>
+                <div class="editor-settings">
+                  <label class="editor-setting"><span class="editor-setting-icon"><svg><use href="#icon-comment"></use></svg></span><span><strong>Allow comments</strong><small>Let people join the conversation</small></span><span class="toggle"><input id="postAllowComments" type="checkbox" checked /><span></span></span></label>
+                  <label class="editor-setting"><span class="editor-setting-icon"><svg><use href="#icon-download"></use></svg></span><span><strong>Allow downloads</strong><small>People can save this moment</small></span><span class="toggle"><input id="postAllowDownloads" type="checkbox" /><span></span></span></label>
+                </div>
+                <div class="editor-note"><svg><use href="#icon-shield"></use></svg><span>Your privacy settings can be changed later.</span></div>
+                <div class="editor-actions"><button type="button" class="outline-button" id="saveDraft">Save draft</button><button type="submit" class="primary-button" id="publishPost">Post moment <svg><use href="#icon-arrow-up-right"></use></svg></button></div>
+              </form>
+            </div>
+          </div>
+        </div>
 
         <section class="view" id="inboxView" data-view="inbox">
           <div class="view-header"><div><span class="eyebrow">STAY IN THE LOOP</span><h1>Your <em>inbox.</em></h1></div><div class="header-actions"><button class="icon-button" data-action="compose" aria-label="New message"><svg><use href="#icon-edit"></use></svg></button><button class="icon-button" data-modal="settings" aria-label="Open settings"><svg><use href="#icon-sliders"></use></svg></button></div></div>
@@ -273,6 +304,7 @@
     <symbol id="icon-type" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8.5 19h7"/></symbol>
     <symbol id="icon-mic" viewBox="0 0 24 24"><rect x="8.5" y="3.5" width="7" height="11" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V21M8.5 21h7"/></symbol>
     <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v12m0 0-4.5-4.5M12 16l4.5-4.5M5 20h14"/></symbol>
     <symbol id="icon-switch" viewBox="0 0 24 24"><path d="m7 7 3-3 3 3M10 4v8M17 17l-3 3-3-3M14 20v-8"/></symbol>
     <symbol id="icon-flash" viewBox="0 0 24 24"><path d="m13.5 3-7 10h5l-1 8 7-10h-5l1-8Z"/></symbol>
     <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.3c0 4.6-2.8 7.5-7 9.2-4.2-1.7-7-4.6-7-9.2V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></symbol>

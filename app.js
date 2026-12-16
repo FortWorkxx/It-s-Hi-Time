@@ -13,6 +13,9 @@
   let isRecordingComment = false;
   let hasVoiceRecording = false;
   let activeConversation = 'maya';
+  let pendingMedia = { type: 'demo', url: '', name: 'Camera preview' };
+  let pendingPrompt = '';
+  let postCount = 0;
 
   const showToast = (message) => {
     const toast = $('#toast');
@@ -88,13 +91,16 @@
     });
   });
 
-  const feedCards = $$('.video-card');
+  const getFeedCards = () => $$('.video-card');
   const updateFeedCard = (nextIndex) => {
+    const feedCards = getFeedCards();
     if (!feedCards.length) return;
     feedIndex = (nextIndex + feedCards.length) % feedCards.length;
     feedCards.forEach((card, index) => card.classList.toggle('active', index === feedIndex));
     const counter = $('#feedCurrent');
+    const total = $('#feedTotal');
     if (counter) counter.textContent = String(feedIndex + 1).padStart(2, '0');
+    if (total) total.textContent = `/ ${String(feedCards.length).padStart(2, '0')}`;
   };
 
   $('#nextVideo')?.addEventListener('click', () => updateFeedCard(feedIndex + 1));
@@ -350,6 +356,105 @@
     showToast(toggle.checked ? 'Voice replies enabled' : 'Voice replies disabled');
   }));
 
+  const formatPostTags = (value) => value.trim().split(/\s+/).filter(Boolean).map((tag) => tag.startsWith('#') ? tag : `#${tag}`).join(' ');
+
+  const renderEditorPreview = () => {
+    const preview = $('#editorPreview');
+    if (!preview) return;
+    const caption = $('#postCaption')?.value.trim() || 'Your next moment starts here.';
+    const tags = formatPostTags($('#postTags')?.value || '#hTime') || '#hTime';
+    const safeCaption = escapeHtml(caption);
+    const safeTags = escapeHtml(tags);
+    let art = '<div class="editor-preview-art editor-demo-art"><span class="editor-preview-mark">HI TIME</span><span class="editor-preview-status"><svg><use href="#icon-sparkle"></use></svg> READY TO SHARE</span></div>';
+    if (pendingMedia.type === 'image' && pendingMedia.url) {
+      art = `<div class="editor-preview-art"><img class="editor-media" src="${escapeHtml(pendingMedia.url)}" alt="Selected moment preview" /><span class="editor-preview-status"><svg><use href="#icon-image"></use></svg> PHOTO</span></div>`;
+    } else if (pendingMedia.type === 'video' && pendingMedia.url) {
+      art = `<div class="editor-preview-art"><video class="editor-media" src="${escapeHtml(pendingMedia.url)}" autoplay muted loop playsinline></video><span class="editor-preview-status"><svg><use href="#icon-video"></use></svg> VIDEO</span></div>`;
+    } else if (pendingMedia.type === 'recording') {
+      art = '<div class="editor-preview-art editor-capture-art"><span class="editor-preview-mark">YOUR MOMENT</span><span class="editor-preview-status"><svg><use href="#icon-video"></use></svg> CAPTURED</span></div>';
+    }
+    preview.innerHTML = `${art}<div class="editor-preview-copy"><span class="mini-label"><span class="gold-dot"></span> PREVIEW</span><p id="editorPreviewCaption">${safeCaption}</p><small id="editorPreviewTags">${safeTags}</small></div>`;
+  };
+
+  const openEditor = (prompt = '') => {
+    if (prompt && !$('#postCaption')?.value.trim()) {
+      pendingPrompt = prompt;
+      const caption = $('#postCaption');
+      if (caption) caption.value = prompt;
+    }
+    if (!pendingMedia.type) pendingMedia = { type: 'demo', url: '', name: 'Camera preview' };
+    renderEditorPreview();
+    openModal('editor');
+    setTimeout(() => $('#postCaption')?.focus(), 180);
+  };
+
+  const addPublishedMomentToProfile = (media) => {
+    const grid = $('#profileGrid');
+    if (!grid) return;
+    const tile = document.createElement('button');
+    tile.className = `profile-tile user-tile ${media.type === 'demo' || media.type === 'recording' ? 'user-tile-demo' : ''}`;
+    tile.dataset.action = 'openMoment';
+    tile.setAttribute('aria-label', 'Open your newly posted moment');
+    if (media.url) tile.style.setProperty('--user-tile-image', `url("${media.url}")`);
+    tile.innerHTML = '<span class="tile-play"><svg><use href="#icon-play"></use></svg></span><span class="tile-stat"><svg><use href="#icon-heart"></use></svg> 0</span>';
+    grid.prepend(tile);
+  };
+
+  const publishMoment = () => {
+    const caption = $('#postCaption')?.value.trim() || 'A little moment from today.';
+    const tags = formatPostTags($('#postTags')?.value || '#hTime') || '#hTime';
+    const privacy = $('#postPrivacy')?.value || 'Everyone';
+    const allowComments = $('#postAllowComments')?.checked ?? true;
+    const allowDownloads = $('#postAllowDownloads')?.checked ?? false;
+    const media = { ...pendingMedia };
+    const stage = $('#feedStage');
+    if (!stage) return;
+    const article = document.createElement('article');
+    article.className = 'video-card user-post-card';
+    article.dataset.author = 'Amara Miles';
+    article.dataset.handle = 'amaramiles';
+    article.dataset.caption = caption;
+    article.dataset.tags = tags;
+    article.dataset.privacy = privacy;
+    article.dataset.allowComments = String(allowComments);
+    article.dataset.allowDownloads = String(allowDownloads);
+    let art = '<div class="video-art user-post-media user-post-demo"><div class="user-post-orbit"></div><span class="user-post-wordmark">HI TIME</span><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>';
+    if (media.type === 'image' && media.url) art = `<div class="video-art user-post-media"><img class="user-media" src="${escapeHtml(media.url)}" alt="${escapeHtml(caption)}" /><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>`;
+    if (media.type === 'video' && media.url) art = `<div class="video-art user-post-media"><video class="user-media" src="${escapeHtml(media.url)}" autoplay muted loop playsinline></video><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>`;
+    if (media.type === 'recording') art = '<div class="video-art user-post-media user-post-capture"><div class="user-post-orbit"></div><span class="user-post-wordmark">CAPTURED<br /><em>in the moment</em></span><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>';
+    article.innerHTML = `${art}<div class="video-vignette"></div><div class="video-topline"><span class="live-signal"><i></i> JUST NOW</span><button class="video-more" data-action="more" aria-label="More options"><svg><use href="#icon-more"></use></svg></button></div><div class="video-caption"><div class="creator-line"><button class="avatar avatar-sage avatar-small" data-action="author">AM</button><button class="creator-name" data-action="author">Amara Miles</button><button class="follow-link following" data-action="follow">Following</button></div><p>${escapeHtml(caption)}</p><div class="tag-line">${tags.split(' ').map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div><div class="audio-line"><svg><use href="#icon-music"></use></svg><span>Original sound · Amara Miles</span><span class="equalizer"><i></i><i></i><i></i></span></div></div><div class="video-actions"><button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>0</b></button><button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>0</b></button><button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button><button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button><button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button></div>`;
+    stage.prepend(article);
+    addPublishedMomentToProfile(media);
+    postCount += 1;
+    feedIndex = 0;
+    closeModal('editor');
+    showView('home');
+    updateFeedCard(0);
+    showToast(`Moment posted to ${privacy.toLowerCase()} · ${postCount} shared`);
+    pendingMedia = { type: 'demo', url: '', name: 'Camera preview' };
+    pendingPrompt = '';
+    const form = $('#editorForm');
+    form?.reset();
+    const count = $('#captionCount');
+    if (count) count.textContent = '0';
+  };
+
+  $('#postCaption')?.addEventListener('input', () => {
+    const count = $('#captionCount');
+    if (count) count.textContent = String($('#postCaption').value.length);
+    renderEditorPreview();
+  });
+  $('#postTags')?.addEventListener('input', renderEditorPreview);
+  $('#coverPicker')?.addEventListener('click', () => showToast('Cover picker preview is ready'));
+  $('#saveDraft')?.addEventListener('click', () => {
+    closeModal('editor');
+    showToast('Draft saved — finish it whenever you are ready');
+  });
+  $('#editorForm')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    publishMoment();
+  });
+
   $$('.panel-tab').forEach((tab) => tab.addEventListener('click', () => {
     $$('.panel-tab').forEach((item) => item.classList.toggle('active', item === tab));
     const record = $('#recordPanel');
@@ -366,11 +471,15 @@
   const cameraStage = $('#cameraStage');
   const recordButton = $('#recordButton');
   const recordTimer = $('#recordTimer');
-  const stopCameraRecording = () => {
+  const stopCameraRecording = (captured = false) => {
     cameraStage?.classList.remove('recording');
     clearInterval(createTimerId);
     createTimerId = null;
     if (recordButton) recordButton.setAttribute('aria-label', 'Start recording');
+    if (captured) {
+      pendingMedia = { type: 'recording', url: '', name: 'Camera capture' };
+      showToast('Moment captured. Continue to edit it.');
+    }
   };
   recordButton?.addEventListener('click', () => {
     const recording = cameraStage.classList.toggle('recording');
@@ -382,18 +491,20 @@
       createTimerId = setInterval(() => {
         createSeconds += 1;
         if (recordTimer) recordTimer.textContent = formatTime(createSeconds);
-        if (createSeconds >= 60) stopCameraRecording();
+        if (createSeconds >= 60) stopCameraRecording(true);
       }, 1000);
       showToast('Recording started — tap again to finish');
     } else {
-      stopCameraRecording();
-      showToast('Moment captured. Continue to edit it.');
+      stopCameraRecording(true);
     }
   });
   $('#galleryButton')?.addEventListener('click', () => $('#mediaUpload')?.click());
   $('#mediaUpload')?.addEventListener('change', (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (pendingMedia.url?.startsWith('blob:')) URL.revokeObjectURL(pendingMedia.url);
+    const url = URL.createObjectURL(file);
+    pendingMedia = { type: file.type.startsWith('video/') ? 'video' : 'image', url, name: file.name };
     const preview = $('#uploadPreview');
     const name = $('#uploadName');
     const continueButton = $('#uploadContinue');
@@ -401,11 +512,13 @@
     if (name) name.textContent = file.name;
     if (continueButton) continueButton.disabled = false;
     if (cameraStage && file.type.startsWith('image/')) {
-      const url = URL.createObjectURL(file);
-      cameraStage.querySelector('.camera-art').style.backgroundImage = `linear-gradient(180deg, rgba(8,12,20,.05), rgba(8,12,20,.4)), url("${url}")`;
+      cameraStage.querySelector('.camera-art').style.backgroundImage = `linear-gradient(180deg, rgba(8,12,20,.05), rgba(8,12,20,.4)), url(\"${url}\")`;
       cameraStage.querySelector('.camera-art').style.backgroundSize = 'cover';
       cameraStage.querySelector('.camera-art').style.backgroundPosition = 'center';
       $$('.camera-art > *').forEach((item) => { item.style.opacity = '.25'; });
+    }
+    if (cameraStage && file.type.startsWith('video/')) {
+      cameraStage.querySelector('.camera-tip').innerHTML = '<svg><use href="#icon-video"></use></svg> Video ready to edit';
     }
     showToast(`${file.name} is ready to edit`);
   });
@@ -413,13 +526,21 @@
     const input = $('#mediaUpload');
     const preview = $('#uploadPreview');
     const continueButton = $('#uploadContinue');
+    if (pendingMedia.url?.startsWith('blob:')) URL.revokeObjectURL(pendingMedia.url);
+    pendingMedia = { type: 'demo', url: '', name: 'Camera preview' };
     if (input) input.value = '';
     if (preview) preview.hidden = true;
     if (continueButton) continueButton.disabled = true;
+    showToast('Upload removed');
   });
-  $('#uploadContinue')?.addEventListener('click', () => showToast('Editor preview is ready for your upload'));
-  $('#openEditor')?.addEventListener('click', () => showToast('Editor preview opened — add a caption when you are ready'));
-  $$('.prompt-item').forEach((prompt) => prompt.addEventListener('click', () => showToast(`Prompt selected: ${prompt.dataset.prompt}`)));
+  $('#uploadContinue')?.addEventListener('click', () => openEditor());
+  $('#openEditor')?.addEventListener('click', () => openEditor());
+  $$('.prompt-item').forEach((prompt) => prompt.addEventListener('click', () => {
+    pendingPrompt = prompt.dataset.prompt || '';
+    const caption = $('#postCaption');
+    if (caption) caption.value = pendingPrompt;
+    showToast(`Prompt selected: ${pendingPrompt}`);
+  }));
 
   const appendMessage = (text) => {
     const messages = $('#chatMessages');
@@ -626,7 +747,7 @@
       $('#discoverSearch')?.focus();
     }
     if (event.key === 'Escape') {
-      ['comments', 'auth', 'settings'].forEach((name) => {
+      ['comments', 'editor', 'auth', 'settings'].forEach((name) => {
         const modal = $(`#${name}Modal`);
         if (modal && !modal.hidden) closeModal(name);
       });
