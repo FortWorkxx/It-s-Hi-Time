@@ -540,6 +540,7 @@
     const deleteButton = $('[data-action="commentMenuDelete"]', menu);
     if (deleteButton) {
       deleteButton.classList.toggle('is-disabled', !comment.dataset.own);
+      deleteButton.setAttribute('aria-disabled', String(!comment.dataset.own));
       deleteButton.setAttribute('aria-label', comment.dataset.own ? 'Delete your comment' : 'Delete comment, unavailable for someone else\'s comment');
     }
     menu.hidden = false;

@@ -1524,6 +1524,7 @@ html[data-theme] .icon-button.calling {
 }
 .comment-actions-menu button.is-disabled {
   color: var(--muted);
+  opacity: .7;
 }
 .comment-actions-menu svg {
   flex: 0 0 auto;
