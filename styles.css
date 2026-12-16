@@ -304,7 +304,7 @@ html[data-theme="dark"] {
   --gold: #f2c85d;
   --gold-light: #ffe39a;
   --gold-pale: rgba(242, 200, 93, .14);
-  --paper: #07152d;
+  --paper: #080808;
   --paper-2: rgba(17, 43, 82, .66);
   --surface: rgba(16, 39, 77, .58);
   --surface-strong: rgba(18, 48, 91, .84);
@@ -366,6 +366,10 @@ html[data-theme="light"] body {
     radial-gradient(circle at 92% -12%, rgba(80, 143, 235, .14), transparent 34%),
     radial-gradient(circle at 8% 110%, rgba(212, 168, 63, .1), transparent 30%),
     var(--paper);
+}
+
+html[data-theme="dark"] body {
+  background: #080808;
 }
 
 html[data-theme] .main-content {

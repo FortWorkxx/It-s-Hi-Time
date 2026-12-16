@@ -1266,7 +1266,7 @@ Then open `http://localhost:4173` in a browser. The prototype is designed to wor
 ### Included prototype flows
 
 - Premium navy, gold and black Hi Time visual identity.
-- Dark glass-blue default theme with gold outlines and royal-blue interactions.
+- Black default background with dark glass-blue surfaces, gold outlines and royal-blue interactions.
 - Light and System theme modes in Settings, with glass-white surfaces, dark-blue outlines and gold interactions for Light mode.
 - Centered portrait-first Home feed for desktop and tablet screens with For You / Following tabs, vertical feed navigation, likes, saves, follows, mute and share feedback.
 - Discover search, filters, trending hashtags, creator suggestions and a visual moment grid.
