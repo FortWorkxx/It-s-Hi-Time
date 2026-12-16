@@ -658,3 +658,213 @@ html[data-theme] .icon-button.calling {
   background: rgba(77, 214, 141, .2);
   box-shadow: 0 0 0 4px rgba(77, 214, 141, .12);
 }
+
+/* Responsive comments sheet -------------------------------------------------
+   The conversation remains a usable flex column at every viewport size:
+   only the comments scroll, while the context and composer stay reachable.
+*/
+#commentModal {
+  overscroll-behavior: none;
+}
+#commentModal .modal-backdrop {
+  touch-action: none;
+}
+.comment-sheet {
+  width: min(100%, 500px);
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+.sheet-header,
+.comment-context,
+.comment-composer-wrap {
+  flex: 0 0 auto;
+}
+.sheet-header .icon-button,
+.comment-context > button,
+.comment-composer button {
+  flex-shrink: 0;
+}
+.comment-list {
+  min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+.comment,
+.comment-body,
+.comment-voice-player,
+.comment-voice-player .voice-wave {
+  min-width: 0;
+}
+.comment-body {
+  overflow: hidden;
+}
+.comment-body > p {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.comment-voice-player .voice-wave {
+  overflow: hidden;
+}
+.comment-voice-player .voice-wave i {
+  flex: 0 0 2px;
+}
+.comment-composer {
+  min-width: 0;
+  touch-action: manipulation;
+}
+.comment-composer input {
+  min-width: 0;
+  font-size: 12px;
+}
+
+@media (max-width: 900px) and (min-width: 701px) {
+  .comment-sheet {
+    width: min(100%, 440px);
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+}
+
+@media (max-width: 700px) {
+  #commentModal .modal-backdrop {
+    background: rgba(2, 9, 22, .66);
+  }
+  .comment-sheet {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: min(92dvh, 720px);
+    max-height: calc(100dvh - 8px);
+    padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+  }
+  .sheet-handle {
+    position: relative;
+    width: 44px;
+    height: 5px;
+    margin-bottom: 14px;
+    border-radius: 99px;
+  }
+  .sheet-handle::before {
+    position: absolute;
+    top: -12px;
+    right: -18px;
+    bottom: -12px;
+    left: -18px;
+    content: "";
+  }
+  .sheet-header {
+    align-items: center;
+    padding-bottom: 13px;
+  }
+  .sheet-header h2 {
+    font-size: clamp(22px, 7vw, 27px);
+  }
+  .sheet-header h2 span {
+    font-size: 10px;
+  }
+  .comment-context {
+    min-height: 56px;
+    margin: 10px 0 0;
+    padding: 9px;
+  }
+  .comment-context small {
+    max-width: 52vw;
+  }
+  .comment-list {
+    padding: 8px 0 8px;
+  }
+  .comment {
+    gap: 9px;
+    padding: 14px 1px;
+  }
+  .comment > .avatar {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+  .comment-meta {
+    flex-wrap: wrap;
+    gap: 5px 7px;
+  }
+  .comment-meta strong,
+  .comment-body > p {
+    font-size: 11px;
+  }
+  .comment-body > p {
+    line-height: 1.5;
+  }
+  .comment-tools {
+    gap: clamp(11px, 4vw, 20px);
+  }
+  .comment-composer-wrap {
+    padding-top: 10px;
+  }
+  .comment-composer {
+    gap: 4px;
+    padding: 5px;
+  }
+  .comment-composer input {
+    height: 36px;
+    font-size: 16px;
+  }
+  .comment-composer .composer-mic,
+  .comment-composer .send-button {
+    width: 34px;
+    height: 34px;
+  }
+  .comment-composer .emoji-button {
+    width: 30px;
+    height: 30px;
+  }
+  .voice-helper {
+    margin-top: 7px;
+    font-size: 9px;
+  }
+  .recording-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .recording-bar > span:nth-of-type(2) {
+    min-width: 120px;
+  }
+}
+
+@media (max-width: 380px) {
+  .comment-sheet {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+  .comment-context {
+    gap: 7px;
+    padding-right: 7px;
+    padding-left: 7px;
+  }
+  .comment-context small {
+    max-width: 48vw;
+    font-size: 8px;
+  }
+  .comment-tools {
+    gap: 10px;
+  }
+  .comment-tools button {
+    font-size: 7px;
+  }
+  .comment-voice-player {
+    gap: 5px;
+    padding-right: 7px;
+    padding-left: 7px;
+  }
+  .voice-duration {
+    font-size: 7px;
+  }
+  .voice-helper {
+    font-size: 8px;
+  }
+}
