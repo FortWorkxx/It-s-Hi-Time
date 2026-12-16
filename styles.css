@@ -1720,3 +1720,88 @@ html[data-theme] .replying-bar {
   color: var(--interactive, var(--gold));
   background: var(--interactive-soft, var(--gold-pale));
 }
+
+/* Focused Home feed ----------------------------------------------------------
+   The viewing canvas is intentionally the only Home content beside the
+   navigation. Keeping one centered column makes portrait viewing predictable
+   on large monitors and tablets instead of leaving an empty recommendation rail.
+*/
+#homeView .home-layout {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 760px);
+  max-width: 760px;
+  margin-inline: auto;
+  gap: 0;
+}
+#homeView .feed-column {
+  width: 100%;
+}
+#homeView .home-sidebar {
+  display: none;
+}
+#homeView .home-header,
+#homeView .feed-tabs {
+  width: min(100%, 760px);
+  max-width: 760px;
+  margin-inline: auto;
+}
+#homeView .feed-stage,
+#homeView .feed-controls {
+  margin-inline: auto;
+}
+
+/* Create actions and editor dialog ----------------------------------------- */
+#createView .create-panel .primary-button.full {
+  width: min(100%, 360px);
+  min-height: 46px;
+  margin-right: auto;
+  margin-left: auto;
+}
+.editor-modal {
+  width: min(820px, calc(100% - 48px));
+  max-height: min(720px, calc(100dvh - 48px));
+}
+
+@media (max-width: 900px) {
+  #homeView .home-layout,
+  #homeView .home-header,
+  #homeView .feed-tabs {
+    width: min(100%, 760px);
+  }
+  .editor-modal {
+    width: min(780px, calc(100% - 36px));
+    max-height: min(700px, calc(100dvh - 40px));
+  }
+}
+
+@media (max-width: 700px) {
+  #homeView .home-layout,
+  #homeView .home-header,
+  #homeView .feed-tabs {
+    width: 100%;
+  }
+  #createView .create-panel .primary-button.full {
+    width: 100%;
+    min-height: 48px;
+  }
+  .editor-modal {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: min(620px, calc(100% - 28px));
+    max-height: min(720px, calc(100dvh - 36px));
+    border-radius: 20px;
+    transform: translate(-50%, -50%);
+  }
+  .editor-layout {
+    padding-bottom: max(17px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 380px) {
+  .editor-modal {
+    width: calc(100% - 20px);
+    max-height: calc(100dvh - 28px);
+  }
+}
