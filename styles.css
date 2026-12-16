@@ -2415,3 +2415,14 @@ html[data-theme] .sound-disc:not(.muted) {
     width: min(520px, calc((100svh - 68px) * .5625));
   }
 }
+
+/* Keep the feed rule under the two feed tabs, not across the full view. */
+.feed-tabs {
+  border-bottom: 0;
+}
+.feed-tab-group {
+  display: flex;
+  align-items: center;
+  gap: 27px;
+  border-bottom: 1px solid var(--line);
+}
