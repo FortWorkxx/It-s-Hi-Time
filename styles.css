@@ -2296,3 +2296,142 @@ html[data-theme] .sound-disc:not(.muted) {
   border-color: var(--interactive, var(--gold));
   background: var(--interactive-soft, var(--gold-pale));
 }
+
+/* Desktop/tablet navigation -------------------------------------------------
+   The primary navigation shares the bottom placement used on smaller screens
+   when the viewport is wide. This keeps the portrait Home experience focused
+   and avoids a separate left rail competing with the moment canvas.
+*/
+@media (min-width: 901px) {
+  .app-shell {
+    display: block;
+    overflow: visible;
+  }
+  .sidebar {
+    display: none;
+  }
+  .main-content {
+    min-height: 100svh;
+    overflow: visible;
+    padding-bottom: 112px;
+  }
+  .mobile-header {
+    position: sticky;
+    z-index: 10;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 72px;
+    padding: 0 clamp(28px, 5vw, 72px);
+    border-bottom: 1px solid var(--outline-color);
+    background: var(--glass-surface-strong);
+    backdrop-filter: blur(22px) saturate(130%);
+  }
+  .mobile-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mobile-header .icon-button {
+    width: 38px;
+    height: 38px;
+  }
+  .mobile-header .avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 9px;
+  }
+  .views,
+  .view {
+    min-height: calc(100svh - 72px);
+  }
+  .view {
+    padding-bottom: 32px;
+  }
+  .mobile-bottom-nav {
+    position: fixed;
+    z-index: 30;
+    right: auto;
+    bottom: 18px;
+    left: 50%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    width: min(720px, calc(100% - 48px));
+    height: 70px;
+    padding: 8px 12px;
+    border: 1px solid var(--outline-color);
+    border-radius: 22px;
+    background: var(--glass-surface-strong);
+    box-shadow: 0 18px 48px rgba(1, 10, 27, .26);
+    backdrop-filter: blur(22px) saturate(135%);
+    transform: translateX(-50%);
+  }
+  .mobile-nav-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    color: var(--muted);
+    background: transparent;
+    font-size: 9px;
+    font-weight: 750;
+  }
+  .mobile-nav-item svg {
+    width: 20px;
+    height: 20px;
+  }
+  .mobile-nav-item.active {
+    color: var(--navy);
+  }
+  .mobile-nav-item.active svg {
+    color: var(--interactive);
+    stroke-width: 2;
+  }
+  .mobile-nav-item > span:not(:first-child) {
+    display: block;
+  }
+  .mobile-nav-item i {
+    position: absolute;
+    top: 10px;
+    right: calc(50% - 16px);
+    width: 6px;
+    height: 6px;
+    border: 1px solid var(--paper);
+    border-radius: 50%;
+    background: var(--gold);
+  }
+  .mobile-nav-create > span {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    margin-top: -25px;
+    color: var(--ink);
+    border: 4px solid var(--paper);
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 5px 18px rgba(201, 163, 74, .32);
+    place-items: center;
+  }
+  .mobile-nav-create > span svg {
+    width: 21px;
+    height: 21px;
+    stroke-width: 2;
+  }
+  .mobile-nav-create::after {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 9px;
+    content: "Create";
+  }
+}
+
+/* The wide/mobile-style header owns global sound and notification controls. */
+#homeView .home-header .sound-output-button,
+#homeView .home-header .has-notification {
+  display: none;
+}
