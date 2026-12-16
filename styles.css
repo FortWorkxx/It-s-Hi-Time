@@ -1289,3 +1289,59 @@ html[data-theme] .icon-button.calling {
   .editor-field-row { grid-template-columns: 1fr; }
   .editor-preview { grid-template-columns: 92px minmax(0, 1fr); }
 }
+
+/* Home video viewing ---------------------------------------------------------
+   Portrait-first viewing keeps the short-video experience focused and
+   comfortable on desktop, tablet and phone screens.
+*/
+#homeView .feed-stage {
+  width: min(100%, 430px, calc((100dvh - 190px) * .5625));
+}
+#homeView .video-card {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 9 / 16;
+  max-height: none;
+}
+#homeView .feed-controls {
+  width: min(100%, 430px, calc((100dvh - 190px) * .5625));
+}
+#homeView .video-art,
+#homeView .user-media {
+  aspect-ratio: 9 / 16;
+}
+#homeView .user-media {
+  object-fit: cover;
+  object-position: center;
+}
+
+@media (max-width: 900px) {
+  #homeView .feed-stage,
+  #homeView .feed-controls {
+    width: min(100%, 430px, calc((100dvh - 170px) * .5625));
+  }
+}
+
+@media (max-width: 700px) {
+  #homeView .feed-stage,
+  #homeView .feed-controls {
+    width: min(100%, 430px, calc((100dvh - 180px) * .5625));
+  }
+  #homeView .video-card {
+    border-radius: 22px;
+  }
+  #homeView .video-caption {
+    right: 68px;
+  }
+}
+
+@media (max-width: 380px) {
+  #homeView .feed-stage,
+  #homeView .feed-controls {
+    width: min(100%, 430px, calc((100dvh - 165px) * .5625));
+  }
+  #homeView .video-card {
+    border-radius: 18px;
+  }
+}
