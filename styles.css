@@ -2462,3 +2462,32 @@ html[data-theme] .sound-disc:not(.muted) {
     border-radius: 0;
   }
 }
+
+/* Centered compact mobile video viewing ------------------------------------
+   Return the Android/iPhone card to an inset portrait presentation, with a
+   modest reduction from the previous width so the surrounding black canvas
+   remains visible on both sides.
+*/
+@media (max-width: 700px) {
+  #homeView .feed-stage,
+  #homeView .feed-controls {
+    width: min(calc(100% - 20px), 400px, calc((100dvh - 180px) * .5625));
+    max-width: 400px;
+    margin-right: auto;
+    margin-left: auto;
+  }
+  #homeView .video-card {
+    width: 100%;
+    border-radius: 20px;
+  }
+  #homeView .video-art,
+  #homeView .video-vignette {
+    border-radius: inherit;
+  }
+}
+
+@media (max-width: 380px) {
+  #homeView .video-card {
+    border-radius: 18px;
+  }
+}
