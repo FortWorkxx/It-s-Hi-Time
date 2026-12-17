@@ -1314,7 +1314,7 @@
     cameraStream?.getTracks().forEach((track) => track.stop());
     cameraStream = null;
     if (cameraPreview) {
-      cameraPreview.pause?.();
+      if (cameraPreview.srcObject) cameraPreview.pause?.();
       cameraPreview.srcObject = null;
       cameraPreview.hidden = true;
     }

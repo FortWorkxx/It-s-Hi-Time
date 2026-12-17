@@ -2872,3 +2872,156 @@ html[data-theme="light"] body::after {
   cursor: wait;
   opacity: .65;
 }
+
+/* Mobile readability pass ---------------------------------------------------
+   Android and iOS screens get stronger secondary text, clearer separators,
+   and slightly larger microcopy without changing the app's visual language.
+*/
+@media (max-width: 900px) {
+  html[data-theme="dark"] {
+    --muted: #aec3e2;
+    --muted-dark: #d8e5f6;
+    --line: rgba(142, 185, 249, .3);
+    --line-light: rgba(207, 226, 255, .22);
+    --outline-color: rgba(242, 200, 93, .68);
+  }
+  html[data-theme="light"] {
+    --muted: #526b89;
+    --muted-dark: #304a69;
+    --line: rgba(12, 42, 85, .26);
+    --line-light: rgba(12, 42, 85, .18);
+    --outline-color: rgba(12, 42, 85, .52);
+  }
+
+  html[data-theme] .mobile-nav-item {
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 800;
+  }
+  html[data-theme] .mobile-nav-item.active {
+    color: var(--navy);
+  }
+  html[data-theme] .feed-tab:not(.active),
+  html[data-theme] .panel-tab:not(.active),
+  html[data-theme] .inbox-tab:not(.active),
+  html[data-theme] .profile-tab:not(.active) {
+    color: var(--muted);
+  }
+  html[data-theme] .trend-row small,
+  html[data-theme] .creator-row small,
+  html[data-theme] .conversation-copy span,
+  html[data-theme] .conversation-meta small,
+  html[data-theme] .settings-row small,
+  html[data-theme] .profile-location,
+  html[data-theme] .profile-bio,
+  html[data-theme] .analytics-strip small,
+  html[data-theme] .music-attachment-copy small,
+  html[data-theme] .music-device-drop p,
+  html[data-theme] .music-device-drop > small {
+    color: var(--muted);
+  }
+  html[data-theme] .panel-intro p,
+  html[data-theme] .creation-note small,
+  html[data-theme] .create-footer > span,
+  html[data-theme] .editor-form-intro p,
+  html[data-theme] .editor-note,
+  html[data-theme] .appearance-heading small,
+  html[data-theme] .theme-option small {
+    color: var(--muted-dark);
+  }
+
+  #homeView .video-caption,
+  #homeView .video-topline,
+  #homeView .scene-location,
+  #homeView .scene-label {
+    text-shadow: 0 1px 12px rgba(0, 0, 0, .9);
+  }
+  #homeView .video-caption p {
+    font-size: clamp(15px, 4.2vw, 17px);
+  }
+  #homeView .tag-line {
+    color: #f4d992;
+    font-size: 10px;
+  }
+  #homeView .audio-line {
+    color: rgba(255, 255, 255, .86);
+    font-size: 9px;
+  }
+  #homeView .video-action {
+    color: rgba(255, 255, 255, .9);
+    font-size: 10px;
+  }
+  #homeView .scene-location,
+  #homeView .scene-label {
+    color: rgba(255, 255, 255, .88);
+    font-size: 9px;
+  }
+
+  .mosaic-meta small {
+    color: rgba(255, 255, 255, .84);
+    font-size: 9px;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .85);
+  }
+  .mosaic-meta strong {
+    font-size: 11px;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .85);
+  }
+  .empty-search,
+  .voice-helper {
+    color: var(--muted);
+  }
+  .empty-search {
+    font-size: 13px;
+  }
+
+  .editor-preview-status {
+    font-size: 8px;
+  }
+  .editor-preview-copy small,
+  .editor-label-row small,
+  .editor-setting small,
+  .editor-note {
+    font-size: 9px;
+  }
+  .music-track-copy small {
+    color: var(--muted-dark);
+    font-size: 8px;
+  }
+  .music-track-copy em {
+    color: var(--muted);
+    font-size: 7px;
+  }
+  .music-empty span {
+    color: var(--muted);
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 700px) {
+  .view-header .eyebrow,
+  .mini-label {
+    font-size: 9px;
+  }
+  .trend-row strong,
+  .creator-row strong,
+  .conversation-copy strong,
+  .settings-row strong {
+    font-size: 11px;
+  }
+  .trend-row small,
+  .creator-row small,
+  .conversation-copy span,
+  .conversation-meta small,
+  .settings-row small {
+    font-size: 9px;
+  }
+  .creation-note strong,
+  .music-attachment-copy strong {
+    font-size: 11px;
+  }
+  .creation-note small,
+  .create-footer > span,
+  .music-attachment-copy small {
+    font-size: 9px;
+  }
+}
