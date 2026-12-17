@@ -2612,3 +2612,48 @@ html[data-theme] .sound-disc:not(.muted) {
     margin-left: auto;
   }
 }
+
+/* Home feed controls: vertical right-side dock -----------------------------
+   Stack the previous arrow, 01/03 counter and next arrow in one straight
+   line from top to bottom on every supported screen size.
+*/
+#homeView .feed-controls {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: max-content;
+  max-width: none;
+  white-space: normal;
+}
+#homeView .feed-hint {
+  display: none;
+}
+
+@media (min-width: 701px) {
+  #homeView .feed-controls {
+    right: 24px;
+    bottom: 18px;
+    left: auto;
+    width: max-content;
+    max-width: none;
+    margin: 0;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 900px) {
+  #homeView .feed-controls {
+    right: 18px;
+    bottom: 76px;
+  }
+}
+
+@media (max-width: 700px) {
+  #homeView .feed-controls {
+    width: max-content;
+    max-width: none;
+    margin-top: 12px;
+    margin-right: 0;
+    margin-left: auto;
+  }
+}
