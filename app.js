@@ -267,10 +267,6 @@
       updateSoundUI();
     }
     feedCards.forEach((card, index) => card.classList.toggle('active', index === feedIndex));
-    const counter = $('#feedCurrent');
-    const total = $('#feedTotal');
-    if (counter) counter.textContent = String(feedIndex + 1).padStart(2, '0');
-    if (total) total.textContent = `/ ${String(feedCards.length).padStart(2, '0')}`;
   };
 
   $('#nextVideo')?.addEventListener('click', () => updateFeedCard(feedIndex + 1));
