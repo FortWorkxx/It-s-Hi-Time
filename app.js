@@ -31,6 +31,12 @@
   let commentRecorder = null;
   let commentRecorderStream = null;
   let commentAudioChunks = [];
+  let cameraStream = null;
+  let cameraRecorder = null;
+  let cameraChunks = [];
+  let cameraFacingMode = 'user';
+  let cameraShouldCapture = false;
+  let cameraAccessPromise = null;
   let lastVoiceRecordingUrl = '';
   let voicePlaybackSequence = 0;
   const voicePlaybackTimers = new WeakMap();
@@ -1294,34 +1300,238 @@
   }));
 
   const cameraStage = $('#cameraStage');
+  const cameraPreview = $('#cameraPreview');
   const recordButton = $('#recordButton');
   const recordTimer = $('#recordTimer');
+  const cameraTip = cameraStage?.querySelector('.camera-tip');
+  const cameraFlashButton = cameraStage?.querySelector('[data-action="flash"]');
+
+  const setCameraTip = (message, icon = 'icon-sparkle') => {
+    if (cameraTip) cameraTip.innerHTML = `<svg><use href="#${icon}"></use></svg> ${message}`;
+  };
+
+  const stopCameraStream = () => {
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+    if (cameraPreview) {
+      cameraPreview.pause?.();
+      cameraPreview.srcObject = null;
+      cameraPreview.hidden = true;
+    }
+    cameraStage?.classList.remove('has-live-camera', 'front-camera');
+    cameraFlashButton?.classList.remove('active');
+    if (!cameraStage?.classList.contains('recording')) setCameraTip('Tap record to enable camera');
+  };
+
+  const attachCameraStream = async (stream) => {
+    const videoTrack = stream.getVideoTracks()[0];
+    if (!videoTrack) {
+      stream.getTracks().forEach((track) => track.stop());
+      return false;
+    }
+    cameraStream = stream;
+    if (cameraPreview) {
+      cameraPreview.srcObject = stream;
+      cameraPreview.hidden = false;
+      cameraPreview.muted = true;
+      try { await cameraPreview.play(); } catch (error) { /* autoplay can wait for the next gesture */ }
+    }
+    cameraStage?.classList.toggle('has-live-camera', true);
+    cameraStage?.classList.toggle('front-camera', cameraFacingMode === 'user');
+    setCameraTip('Live camera preview', 'icon-video');
+    return true;
+  };
+
+  const cameraConstraints = (withAudio = true) => ({
+    video: {
+      facingMode: { ideal: cameraFacingMode },
+      width: { ideal: 1080 },
+      height: { ideal: 1920 },
+    },
+    audio: withAudio ? { echoCancellation: true, noiseSuppression: true } : false,
+  });
+
+  const requestCameraAccess = async () => {
+    const liveVideo = cameraStream?.getVideoTracks().some((track) => track.readyState === 'live');
+    if (liveVideo) return true;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      showToast('Camera access needs a secure HTTPS connection and a supported browser');
+      return false;
+    }
+    if (cameraAccessPromise) return cameraAccessPromise;
+    cameraAccessPromise = (async () => {
+      let stream;
+      let hasAudio = true;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(cameraConstraints(true));
+      } catch (error) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(cameraConstraints(false));
+          hasAudio = false;
+        } catch (cameraError) {
+          const denied = cameraError?.name === 'NotAllowedError' || error?.name === 'NotAllowedError';
+          showToast(denied ? 'Camera permission was denied. Enable it in your browser settings and try again.' : 'The camera could not be opened on this device');
+          return false;
+        }
+      }
+      const attached = await attachCameraStream(stream);
+      if (attached && !hasAudio) showToast('Camera is ready. Microphone access was unavailable, so this capture will be silent.');
+      return attached;
+    })();
+    try {
+      return await cameraAccessPromise;
+    } finally {
+      cameraAccessPromise = null;
+    }
+  };
+
+  const cameraRecordingType = () => {
+    const Recorder = window.MediaRecorder;
+    if (!Recorder) return '';
+    return [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/mp4;codecs=h264,aac',
+      'video/mp4',
+      'video/webm',
+    ].find((type) => !Recorder.isTypeSupported || Recorder.isTypeSupported(type)) || '';
+  };
+
+  const saveCameraCapture = (chunks, mimeType) => {
+    if (!chunks.length) {
+      showToast('No camera data was captured. Please try recording again.');
+      return;
+    }
+    const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    if (pendingMedia.url?.startsWith('blob:')) URL.revokeObjectURL(pendingMedia.url);
+    const extension = blob.type.includes('mp4') ? 'mp4' : 'webm';
+    pendingMedia = { type: 'video', url, name: `Camera capture.${extension}` };
+    setCameraTip('Video captured — continue to edit', 'icon-video');
+    showToast('Video captured. Continue to edit it before posting.');
+  };
+
+  const startCameraRecording = () => {
+    const Recorder = window.MediaRecorder;
+    if (!cameraStream) return false;
+    if (!Recorder) {
+      showToast('Live camera preview is ready, but this browser cannot record video. Choose Gallery instead.');
+      return false;
+    }
+    const mimeType = cameraRecordingType();
+    try {
+      const recorder = mimeType ? new Recorder(cameraStream, { mimeType }) : new Recorder(cameraStream);
+      cameraRecorder = recorder;
+      cameraChunks = [];
+      cameraShouldCapture = false;
+      recorder.addEventListener('dataavailable', (event) => {
+        if (event.data?.size) cameraChunks.push(event.data);
+      });
+      recorder.addEventListener('stop', () => {
+        const chunks = cameraChunks.slice();
+        const shouldCapture = cameraShouldCapture;
+        const type = recorder.mimeType || mimeType || 'video/webm';
+        cameraRecorder = null;
+        cameraChunks = [];
+        cameraShouldCapture = false;
+        if (shouldCapture) saveCameraCapture(chunks, type);
+        stopCameraStream();
+        if (shouldCapture && chunks.length) setCameraTip('Video captured — continue to edit', 'icon-video');
+      });
+      recorder.addEventListener('error', () => {
+        cameraShouldCapture = false;
+        showToast('The camera recording stopped unexpectedly. Please try again.');
+      });
+      recorder.start(250);
+    } catch (error) {
+      cameraRecorder = null;
+      cameraChunks = [];
+      showToast('This browser could not start a camera recording');
+      return false;
+    }
+    cameraStage?.classList.add('recording');
+    createSeconds = 0;
+    if (recordButton) recordButton.setAttribute('aria-label', 'Stop recording');
+    if (recordTimer) recordTimer.textContent = formatTime(createSeconds);
+    clearInterval(createTimerId);
+    createTimerId = setInterval(() => {
+      createSeconds += 1;
+      if (recordTimer) recordTimer.textContent = formatTime(createSeconds);
+      if (createSeconds >= 60) stopCameraRecording(true);
+    }, 1000);
+    showToast('Recording started — tap again to finish');
+    return true;
+  };
+
   const stopCameraRecording = (captured = false) => {
     cameraStage?.classList.remove('recording');
     clearInterval(createTimerId);
     createTimerId = null;
     if (recordButton) recordButton.setAttribute('aria-label', 'Start recording');
-    if (captured) {
-      pendingMedia = { type: 'recording', url: '', name: 'Camera capture' };
-      showToast('Moment captured. Continue to edit it.');
+    cameraShouldCapture = captured;
+    if (cameraRecorder?.state === 'recording') {
+      try {
+        cameraRecorder.stop();
+        return;
+      } catch (error) { /* fall through to cleanup */ }
+    }
+    cameraShouldCapture = false;
+    stopCameraStream();
+  };
+
+  const flipCamera = async () => {
+    if (cameraStage?.classList.contains('recording')) {
+      showToast('Finish the current recording before flipping the camera');
+      return;
+    }
+    cameraFacingMode = cameraFacingMode === 'user' ? 'environment' : 'user';
+    const hadCamera = Boolean(cameraStream);
+    stopCameraStream();
+    if (hadCamera) {
+      const opened = await requestCameraAccess();
+      if (opened) showToast(cameraFacingMode === 'user' ? 'Front camera active' : 'Rear camera active');
+    } else {
+      showToast(cameraFacingMode === 'user' ? 'Front camera selected' : 'Rear camera selected');
     }
   };
-  recordButton?.addEventListener('click', () => {
-    const recording = cameraStage.classList.toggle('recording');
-    if (recording) {
-      createSeconds = 0;
-      if (recordButton) recordButton.setAttribute('aria-label', 'Stop recording');
-      if (recordTimer) recordTimer.textContent = formatTime(createSeconds);
-      clearInterval(createTimerId);
-      createTimerId = setInterval(() => {
-        createSeconds += 1;
-        if (recordTimer) recordTimer.textContent = formatTime(createSeconds);
-        if (createSeconds >= 60) stopCameraRecording(true);
-      }, 1000);
-      showToast('Recording started — tap again to finish');
-    } else {
-      stopCameraRecording(true);
+
+  const toggleCameraFlash = async (button) => {
+    const track = cameraStream?.getVideoTracks()[0];
+    const capabilities = track?.getCapabilities?.();
+    if (!track || !capabilities?.torch || typeof track.applyConstraints !== 'function') {
+      showToast('Flash control is unavailable until a compatible camera is active');
+      return;
     }
+    const enabled = !button.classList.contains('active');
+    try {
+      await track.applyConstraints({ advanced: [{ torch: enabled }] });
+      button.classList.toggle('active', enabled);
+      showToast(enabled ? 'Camera light on' : 'Camera light off');
+    } catch (error) {
+      showToast('This camera does not support the flash control');
+    }
+  };
+
+  recordButton?.addEventListener('click', async () => {
+    if (cameraStage?.classList.contains('recording')) {
+      stopCameraRecording(true);
+      return;
+    }
+    if (recordButton) recordButton.disabled = true;
+    const opened = await requestCameraAccess();
+    if (recordButton) recordButton.disabled = false;
+    if (opened) startCameraRecording();
+  });
+
+  $$('[data-nav]').forEach((button) => button.addEventListener('click', () => {
+    if (button.dataset.nav !== 'create') {
+      if (cameraStage?.classList.contains('recording')) stopCameraRecording(false);
+      else stopCameraStream();
+    }
+  }));
+  window.addEventListener('pagehide', () => {
+    if (cameraStage?.classList.contains('recording')) stopCameraRecording(false);
+    else stopCameraStream();
   });
   $('#galleryButton')?.addEventListener('click', () => $('#mediaUpload')?.click());
   $('#mediaUpload')?.addEventListener('change', (event) => {
@@ -1561,11 +1771,10 @@
         showToast('Voice message recording is ready');
         break;
       case 'flipCamera':
-        showToast('Camera flipped');
+        void flipCamera();
         break;
       case 'flash':
-        target.classList.toggle('active');
-        showToast(target.classList.contains('active') ? 'Flash on' : 'Flash off');
+        void toggleCameraFlash(target);
         break;
       case 'timer':
         showToast('3 second timer selected');

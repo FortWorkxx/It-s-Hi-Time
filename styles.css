@@ -2832,3 +2832,43 @@ html[data-theme="light"] body::after {
     display: none;
   }
 }
+
+/* Live camera capture -------------------------------------------------------
+   The browser owns the permission prompt; once approved, the real stream
+   replaces the decorative preview while the controls stay above it.
+*/
+.camera-preview {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+  opacity: 0;
+  transition: opacity .25s ease, transform .25s ease;
+}
+.camera-stage.front-camera .camera-preview {
+  transform: scaleX(-1);
+}
+.camera-stage.has-live-camera .camera-preview {
+  opacity: 1;
+}
+.camera-stage.has-live-camera .camera-art > :not(.camera-preview):not(.camera-tip) {
+  opacity: .1;
+}
+.camera-stage.has-live-camera .camera-tip {
+  z-index: 1;
+  color: #f5f8ff;
+  border-color: rgba(242, 200, 93, .35);
+  background: rgba(0, 0, 0, .5);
+}
+.camera-stage.recording .camera-tip {
+  border-color: rgba(52, 124, 255, .45);
+  background: rgba(0, 7, 20, .55);
+}
+.camera-stage .record-button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
