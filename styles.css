@@ -2818,3 +2818,17 @@ html[data-theme="light"] body::after {
     0 0 0 48px rgba(57, 117, 220, .04),
     0 0 0 72px rgba(212, 168, 63, .024);
 }
+
+/* Mobile Home uses swipe navigation only; keep the frame visually clean. */
+@media (max-width: 700px) {
+  #homeView .feed-controls {
+    display: none;
+  }
+}
+
+/* Also cover Android/iPad-sized touch layouts in landscape. */
+@media (max-width: 900px) and (pointer: coarse) {
+  #homeView .feed-controls {
+    display: none;
+  }
+}
