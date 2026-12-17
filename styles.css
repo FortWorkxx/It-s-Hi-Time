@@ -2541,3 +2541,32 @@ html[data-theme] .sound-disc:not(.muted) {
     background-clip: padding-box;
   }
 }
+
+/* Isolated Android/iOS content scrolling ----------------------------------
+   Keep the document itself fixed on touch devices. The main content owns the
+   vertical scroll while the bottom navigation stays pinned to the viewport.
+*/
+@media (max-width: 900px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+  .app-shell {
+    height: 100svh;
+    min-height: 100svh;
+    overflow: hidden;
+  }
+  .main-content {
+    height: 100svh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-bottom-nav {
+    overscroll-behavior: contain;
+    touch-action: manipulation;
+  }
+}
