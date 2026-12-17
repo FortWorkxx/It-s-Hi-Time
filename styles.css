@@ -2760,3 +2760,61 @@ html[data-theme] .app-shell {
   position: relative;
   z-index: 1;
 }
+
+/* Refined futuristic palette ------------------------------------------------
+   Keep the canvas glass-black, then let the existing Hi Time gold and
+   electric blue accents carry the technical detail instead of introducing
+   unrelated neon colors.
+*/
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(ellipse at 52% -14%, rgba(52, 124, 255, .18), transparent 43%),
+    radial-gradient(circle at 83% 48%, rgba(242, 200, 93, .07), transparent 27%),
+    linear-gradient(135deg, #000 0%, #05070d 46%, #010205 100%);
+}
+html[data-theme="dark"] body::before {
+  opacity: .52;
+  background-image:
+    linear-gradient(rgba(142, 185, 249, .04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(142, 185, 249, .04) 1px, transparent 1px),
+    linear-gradient(116deg, transparent 0%, rgba(52, 124, 255, .07) 46%, transparent 47%),
+    linear-gradient(72deg, transparent 0%, rgba(242, 200, 93, .045) 62%, transparent 63%),
+    radial-gradient(circle at 52% 42%, rgba(52, 124, 255, .12), transparent 38%);
+  background-size: 56px 56px, 56px 56px, 100% 100%, 100% 100%, 100% 100%;
+}
+html[data-theme="dark"] body::after {
+  top: -20vw;
+  right: -14vw;
+  width: min(590px, 56vw);
+  height: min(590px, 56vw);
+  border-color: rgba(242, 200, 93, .18);
+  background: radial-gradient(circle, transparent 56%, rgba(0, 0, 0, .18) 56.5%, transparent 57%);
+  box-shadow:
+    0 0 28px rgba(242, 200, 93, .1),
+    0 0 0 24px rgba(242, 200, 93, .045),
+    0 0 0 48px rgba(52, 124, 255, .055),
+    0 0 0 72px rgba(242, 200, 93, .028);
+  opacity: .76;
+}
+html[data-theme="dark"] .main-content {
+  background: linear-gradient(180deg, rgba(0, 0, 0, .1), rgba(0, 0, 0, .28));
+  backdrop-filter: blur(1px) saturate(112%);
+}
+
+html[data-theme="light"] body::before {
+  background-image:
+    linear-gradient(rgba(12, 42, 85, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(12, 42, 85, .05) 1px, transparent 1px),
+    linear-gradient(116deg, transparent 0%, rgba(57, 117, 220, .055) 46%, transparent 47%),
+    linear-gradient(72deg, transparent 0%, rgba(212, 168, 63, .045) 62%, transparent 63%),
+    radial-gradient(circle at 52% 42%, rgba(57, 117, 220, .08), transparent 38%);
+  background-size: 56px 56px, 56px 56px, 100% 100%, 100% 100%, 100% 100%;
+}
+html[data-theme="light"] body::after {
+  background: radial-gradient(circle, transparent 56%, rgba(255, 255, 255, .14) 56.5%, transparent 57%);
+  box-shadow:
+    0 0 28px rgba(212, 168, 63, .08),
+    0 0 0 24px rgba(212, 168, 63, .035),
+    0 0 0 48px rgba(57, 117, 220, .04),
+    0 0 0 72px rgba(212, 168, 63, .024);
+}
