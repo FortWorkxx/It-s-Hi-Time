@@ -2675,3 +2675,14 @@ html[data-theme] .sound-disc:not(.muted) {
   margin: 0;
   transform: translateY(-50%);
 }
+
+/* Keep the centered arrow dock just outside the viewing frame. */
+#homeView .feed-controls {
+  right: -44px;
+}
+
+@media (max-width: 700px) {
+  #homeView .feed-controls {
+    right: -32px;
+  }
+}
