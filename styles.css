@@ -2701,3 +2701,62 @@ html[data-theme] .sound-disc:not(.muted) {
     touch-action: none;
   }
 }
+
+/* Faded futuristic canvas ---------------------------------------------------
+   A quiet technical grid and orbital rings add depth to the black canvas
+   without changing the existing Hi Time blue, gold, or neutral palette.
+*/
+html[data-theme] body {
+  position: relative;
+  isolation: isolate;
+}
+html[data-theme] body::before,
+html[data-theme] body::after {
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  content: "";
+}
+html[data-theme] body::before {
+  inset: 0;
+  opacity: .42;
+  background-image:
+    linear-gradient(rgba(142, 185, 249, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(142, 185, 249, .045) 1px, transparent 1px),
+    radial-gradient(circle at 52% 42%, rgba(52, 124, 255, .1), transparent 38%);
+  background-size: 56px 56px, 56px 56px, 100% 100%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 78%, transparent 100%);
+}
+html[data-theme] body::after {
+  top: -18vw;
+  right: -11vw;
+  width: min(560px, 52vw);
+  height: min(560px, 52vw);
+  border: 1px solid rgba(242, 200, 93, .11);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 28px rgba(242, 200, 93, .035),
+    0 0 0 56px rgba(52, 124, 255, .035),
+    0 0 0 84px rgba(242, 200, 93, .025);
+  opacity: .7;
+  transform: rotate(-18deg);
+}
+html[data-theme="light"] body::before {
+  opacity: .25;
+  background-image:
+    linear-gradient(rgba(12, 42, 85, .055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(12, 42, 85, .055) 1px, transparent 1px),
+    radial-gradient(circle at 52% 42%, rgba(80, 143, 235, .1), transparent 38%);
+}
+html[data-theme="light"] body::after {
+  border-color: rgba(212, 168, 63, .15);
+  box-shadow:
+    0 0 0 28px rgba(212, 168, 63, .045),
+    0 0 0 56px rgba(80, 143, 235, .04),
+    0 0 0 84px rgba(212, 168, 63, .03);
+}
+html[data-theme] .app-shell {
+  position: relative;
+  z-index: 1;
+}
