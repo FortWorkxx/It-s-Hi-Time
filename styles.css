@@ -2464,15 +2464,14 @@ html[data-theme] .sound-disc:not(.muted) {
 }
 
 /* Centered compact mobile video viewing ------------------------------------
-   Return the Android/iPhone card to an inset portrait presentation, with a
-   modest reduction from the previous width so the surrounding black canvas
-   remains visible on both sides.
+   Keep the Android/iPhone card inset and make it a little narrower again so
+   the surrounding black canvas remains visible on both sides.
 */
 @media (max-width: 700px) {
   #homeView .feed-stage,
   #homeView .feed-controls {
-    width: min(calc(100% - 20px), 400px, calc((100dvh - 180px) * .5625));
-    max-width: 400px;
+    width: min(calc(100% - 32px), 360px, calc((100dvh - 180px) * .5625));
+    max-width: 360px;
     margin-right: auto;
     margin-left: auto;
   }
