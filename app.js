@@ -245,7 +245,13 @@
       else item.removeAttribute('aria-current');
     });
     if (name === 'home') updateFeedCard(feedIndex);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const scrollContainer = $('.main-content');
+    if (scrollContainer) {
+      if (typeof scrollContainer.scrollTo === 'function') scrollContainer.scrollTo({ top: 0, behavior: 'auto' });
+      else scrollContainer.scrollTop = 0;
+    } else if (typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   $$('[data-nav]').forEach((button) => {
@@ -294,10 +300,16 @@
   $('#feedStage')?.addEventListener('touchstart', (event) => {
     touchStartY = event.changedTouches[0].clientY;
   }, { passive: true });
+  $('#feedStage')?.addEventListener('touchmove', (event) => {
+    if (touchStartY !== null) event.preventDefault();
+  }, { passive: false });
   $('#feedStage')?.addEventListener('touchend', (event) => {
     if (touchStartY === null) return;
     const distance = event.changedTouches[0].clientY - touchStartY;
     if (Math.abs(distance) > 45) updateFeedCard(feedIndex + (distance < 0 ? 1 : -1));
+    touchStartY = null;
+  }, { passive: false });
+  $('#feedStage')?.addEventListener('touchcancel', () => {
     touchStartY = null;
   }, { passive: true });
 

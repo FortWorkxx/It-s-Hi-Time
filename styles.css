@@ -2686,3 +2686,18 @@ html[data-theme] .sound-disc:not(.muted) {
     right: -32px;
   }
 }
+
+/* Lock the Android/iOS Home surface while swipe navigation changes cards. */
+@media (max-width: 700px) {
+  #homeView {
+    position: relative;
+    height: calc(100svh - 62px);
+    min-height: calc(100svh - 62px);
+    padding-bottom: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  #homeView .feed-stage {
+    touch-action: none;
+  }
+}
