@@ -383,6 +383,17 @@ html[data-theme] .sidebar {
   backdrop-filter: blur(24px);
 }
 
+/* Dark desktop/tablet navigation uses black glass while retaining the Hi Time
+   blue, gold and neutral text accents inside the menu. */
+html[data-theme="dark"] .sidebar {
+  background:
+    linear-gradient(160deg, rgba(0, 0, 0, .96), rgba(8, 8, 8, .78)),
+    #080808;
+  border-right-color: rgba(242, 200, 93, .34);
+  box-shadow: 12px 0 45px rgba(0, 0, 0, .46), inset -1px 0 rgba(255, 255, 255, .035);
+  backdrop-filter: blur(24px) saturate(118%);
+}
+
 html[data-theme="dark"] .sidebar .eyebrow { color: #7692bc; }
 html[data-theme="dark"] .sidebar-intro p { color: #dbe8fb; }
 html[data-theme="dark"] .nav-item { color: #90a8ca; }
