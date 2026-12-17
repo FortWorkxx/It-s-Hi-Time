@@ -2570,3 +2570,45 @@ html[data-theme] .sound-disc:not(.muted) {
     touch-action: manipulation;
   }
 }
+
+/* Home feed controls: right-aligned horizontal dock ------------------------
+   Keep the previous/next arrows and 01/03 counter on one line at the right
+   edge across desktop, tablet, Android and iPhone layouts.
+*/
+#homeView .feed-controls {
+  flex-direction: row;
+  justify-content: flex-end;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  margin-right: 0;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+@media (min-width: 701px) {
+  #homeView .feed-controls {
+    right: 24px;
+    bottom: 18px;
+    left: auto;
+    width: max-content;
+    max-width: calc(100% - 48px);
+    margin: 0;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 900px) {
+  #homeView .feed-controls {
+    right: 18px;
+    bottom: 76px;
+  }
+}
+
+@media (max-width: 700px) {
+  #homeView .feed-controls {
+    width: max-content;
+    max-width: calc(100% - 16px);
+    margin-top: 12px;
+    margin-right: 0;
+    margin-left: auto;
+  }
+}
