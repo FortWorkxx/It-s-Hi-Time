@@ -167,8 +167,6 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .feed-control { display: grid; width: 28px; height: 28px; color: var(--muted-dark); border: 1px solid var(--line); border-radius: 50%; background: transparent; place-items: center; transition: color .2s ease, border-color .2s ease; }
 .feed-control:hover { color: var(--navy); border-color: var(--gold); }
 .feed-control svg { width: 14px; height: 14px; }
-.feed-counter { display: flex; align-items: baseline; gap: 3px; min-width: 39px; color: var(--muted); font-size: 10px; }
-.feed-counter strong { color: var(--navy); font-size: 12px; }
 .feed-hint { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; color: #aaa59d; font-size: 9px; }
 .feed-hint svg { width: 14px; height: 14px; }
 .home-sidebar { padding-top: 25px; }
@@ -2572,8 +2570,8 @@ html[data-theme] .sound-disc:not(.muted) {
 }
 
 /* Home feed controls: right-aligned horizontal dock ------------------------
-   Keep the previous/next arrows and 01/03 counter on one line at the right
-   edge across desktop, tablet, Android and iPhone layouts.
+   Keep the previous and next arrows on one line at the right edge across
+   desktop, tablet, Android and iPhone layouts.
 */
 #homeView .feed-controls {
   flex-direction: row;
@@ -2614,8 +2612,8 @@ html[data-theme] .sound-disc:not(.muted) {
 }
 
 /* Home feed controls: vertical right-side dock -----------------------------
-   Stack the previous arrow, 01/03 counter and next arrow in one straight
-   line from top to bottom on every supported screen size.
+   Stack the previous and next arrows in one straight line from top to bottom
+   on every supported screen size.
 */
 #homeView .feed-controls {
   flex-direction: column;
