@@ -2490,3 +2490,54 @@ html[data-theme] .sound-disc:not(.muted) {
     border-radius: 18px;
   }
 }
+
+/* Isolated desktop/tablet sidebar scrolling -------------------------------
+   Keep the app shell fixed to the viewport so scrolling over the left menu
+   moves only that menu. The content column owns its own scroll position.
+*/
+@media (min-width: 901px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+  .app-shell {
+    height: 100svh;
+    min-height: 100svh;
+    overflow: hidden;
+  }
+  .sidebar {
+    height: 100svh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-color: rgba(242, 200, 93, .42) transparent;
+    scrollbar-width: thin;
+  }
+  .main-content {
+    height: 100svh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: rgba(242, 200, 93, .42) transparent;
+    scrollbar-width: thin;
+  }
+  .sidebar::-webkit-scrollbar,
+  .main-content::-webkit-scrollbar {
+    width: 7px;
+  }
+  .sidebar::-webkit-scrollbar-track,
+  .main-content::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .sidebar::-webkit-scrollbar-thumb,
+  .main-content::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 99px;
+    background: rgba(242, 200, 93, .42);
+    background-clip: padding-box;
+  }
+}
