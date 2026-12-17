@@ -2441,3 +2441,24 @@ html[data-theme] .sound-disc:not(.muted) {
   gap: 27px;
   border-bottom: 1px solid var(--line);
 }
+
+/* Edge-to-edge mobile video viewing ----------------------------------------
+   Android and iPhone Home cards use the full viewport width while the
+   surrounding title, tabs and feed controls keep their readable inset.
+*/
+@media (max-width: 700px) {
+  #homeView .feed-stage {
+    width: 100vw;
+    max-width: none;
+    margin-right: calc(50% - 50vw);
+    margin-left: calc(50% - 50vw);
+  }
+  #homeView .video-card {
+    width: 100%;
+    border-radius: 0;
+  }
+  #homeView .video-art,
+  #homeView .video-vignette {
+    border-radius: 0;
+  }
+}
