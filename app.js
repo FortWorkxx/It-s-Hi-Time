@@ -4,6 +4,37 @@
 
   const views = $$('.view');
   const navItems = $$('.nav-item, .mobile-nav-item');
+  const PROFILE_STORAGE_KEY = 'hi-time-profile-v1';
+  const defaultProfile = {
+    displayName: 'Amara Miles',
+    username: 'amaramiles',
+    bio: 'Collecting small joys and making space for better conversations. ✦',
+    visibility: 'public',
+    location: 'Lagos, Nigeria',
+    joined: '2025'
+  };
+  const profileInitials = (displayName) => String(displayName || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase() || 'AM';
+  const readStoredProfile = () => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || 'null');
+      if (!stored || typeof stored !== 'object') return { ...defaultProfile };
+      return {
+        ...defaultProfile,
+        displayName: String(stored.displayName || defaultProfile.displayName).trim().slice(0, 80) || defaultProfile.displayName,
+        bio: String(stored.bio ?? defaultProfile.bio).trim().slice(0, 280),
+        visibility: stored.visibility === 'private' ? 'private' : 'public'
+      };
+    } catch (error) {
+      return { ...defaultProfile };
+    }
+  };
+  let profile = readStoredProfile();
   let toastTimer;
   let feedIndex = 0;
   let createTimerId = null;
@@ -71,6 +102,26 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
   };
+
+  const applyProfileToUI = () => {
+    const initials = profileInitials(profile.displayName);
+    $$('[data-profile-avatar], [data-profile-edit-avatar]').forEach((avatar) => {
+      avatar.textContent = initials;
+      if (avatar.hasAttribute('aria-label')) avatar.setAttribute('aria-label', `${profile.displayName} profile photo`);
+    });
+    $$('.profile-display-name').forEach((element) => { element.textContent = profile.displayName; });
+    $$('.profile-username').forEach((element) => { element.textContent = `@${profile.username}`; });
+    $$('[data-profile-bio]').forEach((element) => { element.textContent = profile.bio || 'No bio yet. Add a little about yourself.'; });
+    $$('.profile-location-text').forEach((element) => { element.textContent = `${profile.location} · Joined ${profile.joined}`; });
+    const editAvatar = $('[data-profile-edit-avatar]');
+    if (editAvatar) editAvatar.textContent = initials;
+  };
+
+  const persistProfile = () => {
+    try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile)); } catch (error) { /* storage can be unavailable in private browsing */ }
+  };
+
+  applyProfileToUI();
 
   const audioOutput = {
     context: null,
@@ -341,6 +392,28 @@
     }
     if (name === 'music') stopMusicPreview();
     if (!$$('.modal-layer:not([hidden])').length) setBodyLock(false);
+  };
+
+  const syncProfileEditor = () => {
+    const displayName = $('#profileDisplayName');
+    const username = $('#profileUsername');
+    const bio = $('#profileBio');
+    const visibility = $('#profileVisibility');
+    if (displayName) displayName.value = profile.displayName;
+    if (username) username.value = `@${profile.username}`;
+    if (bio) bio.value = profile.bio;
+    if (visibility) visibility.value = profile.visibility;
+    const count = $('#profileBioCount');
+    if (count) count.textContent = String(profile.bio.length);
+    const avatar = $('[data-profile-edit-avatar]');
+    if (avatar) avatar.textContent = profileInitials(profile.displayName);
+  };
+
+  const openProfileEditor = () => {
+    closeModal('settings');
+    syncProfileEditor();
+    openModal('profileEdit');
+    setTimeout(() => $('#profileDisplayName')?.focus(), 180);
   };
 
   $$('[data-modal]').forEach((button) => {
@@ -968,6 +1041,26 @@
     const tabName = tab.dataset.profileTab;
     showToast(tabName === 'moments' ? 'Showing your moments' : tabName === 'liked' ? 'Showing moments you liked' : 'Showing your saved moments');
   }));
+  $('#profileBio')?.addEventListener('input', () => {
+    const count = $('#profileBioCount');
+    if (count) count.textContent = String($('#profileBio').value.length);
+  });
+  $('#profileEditForm')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const displayName = $('#profileDisplayName')?.value.trim().slice(0, 80) || '';
+    const bio = $('#profileBio')?.value.trim().slice(0, 280) || '';
+    const visibility = $('#profileVisibility')?.value === 'private' ? 'private' : 'public';
+    if (!displayName) {
+      showToast('Add a display name before saving');
+      $('#profileDisplayName')?.focus();
+      return;
+    }
+    profile = { ...profile, displayName, bio, visibility };
+    persistProfile();
+    applyProfileToUI();
+    closeModal('profileEdit');
+    showToast('Profile updated on this device');
+  });
   $$('.inbox-tab').forEach((tab) => tab.addEventListener('click', () => {
     $$('.inbox-tab').forEach((item) => item.classList.toggle('active', item === tab));
     showToast(`${tab.textContent.trim().replace(/\d+/g, '').trim()} view selected`);
@@ -1232,8 +1325,8 @@
     if (!stage) return;
     const article = document.createElement('article');
     article.className = 'video-card user-post-card';
-    article.dataset.author = 'Amara Miles';
-    article.dataset.handle = 'amaramiles';
+    article.dataset.author = profile.displayName;
+    article.dataset.handle = profile.username;
     article.dataset.caption = caption;
     article.dataset.tags = tags;
     article.dataset.privacy = privacy;
@@ -1251,7 +1344,7 @@
     if (media.type === 'image' && media.url) art = `<div class="video-art user-post-media"><img class="user-media" src="${escapeHtml(media.url)}" alt="${escapeHtml(caption)}" /><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>`;
     if (media.type === 'video' && media.url) art = `<div class="video-art user-post-media"><video class="user-media" src="${escapeHtml(media.url)}" autoplay muted loop playsinline></video><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>`;
     if (media.type === 'recording') art = '<div class="video-art user-post-media user-post-capture"><div class="user-post-orbit"></div><span class="user-post-wordmark">CAPTURED<br /><em>in the moment</em></span><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>';
-    article.innerHTML = `${art}<div class="video-vignette"></div><div class="video-topline"><span class="live-signal"><i></i> JUST NOW</span><button class="video-more" data-action="more" aria-label="More options"><svg><use href="#icon-more"></use></svg></button></div><div class="video-caption"><div class="creator-line"><button class="avatar avatar-sage avatar-small" data-action="author">AM</button><button class="creator-name" data-action="author">Amara Miles</button><button class="follow-link following" data-action="follow">Following</button></div><p>${escapeHtml(caption)}</p><div class="tag-line">${tags.split(' ').map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div><div class="audio-line"><svg><use href="#icon-music"></use></svg><span>${music ? `${escapeHtml(music.title)} · ${escapeHtml(music.artist)}` : 'Original sound · Amara Miles'}</span><span class="equalizer"><i></i><i></i><i></i></span></div></div><div class="video-actions"><button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>0</b></button><button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>0</b></button><button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button><button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button><button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button></div>`;
+    article.innerHTML = `${art}<div class="video-vignette"></div><div class="video-topline"><span class="live-signal"><i></i> JUST NOW</span><button class="video-more" data-action="more" aria-label="More options"><svg><use href="#icon-more"></use></svg></button></div><div class="video-caption"><div class="creator-line"><button class="avatar avatar-sage avatar-small" data-action="author">${escapeHtml(profileInitials(profile.displayName))}</button><button class="creator-name" data-action="author">${escapeHtml(profile.displayName)}</button><button class="follow-link following" data-action="follow">Following</button></div><p>${escapeHtml(caption)}</p><div class="tag-line">${tags.split(' ').map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div><div class="audio-line"><svg><use href="#icon-music"></use></svg><span>${music ? `${escapeHtml(music.title)} · ${escapeHtml(music.artist)}` : `Original sound · ${escapeHtml(profile.displayName)}`}</span><span class="equalizer"><i></i><i></i><i></i></span></div></div><div class="video-actions"><button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>0</b></button><button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>0</b></button><button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button><button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button><button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button></div>`;
     stage.prepend(article);
     addPublishedMomentToProfile(media);
     postCount += 1;
@@ -1780,8 +1873,7 @@
         showToast('3 second timer selected');
         break;
       case 'editProfile':
-        closeModal('settings');
-        showToast('Profile editor is ready for your details');
+        openProfileEditor();
         break;
       case 'analytics':
         showToast('Analytics preview: 24% more profile visits this week');
@@ -1821,7 +1913,7 @@
         event.preventDefault();
         return;
       }
-      ['comments', 'editor', 'auth', 'settings'].forEach((name) => {
+      ['comments', 'editor', 'auth', 'settings', 'profileEdit'].forEach((name) => {
         const modal = $(`#${name}Modal`);
         if (modal && !modal.hidden) closeModal(name);
       });
