@@ -1,10 +1,18 @@
 # Hi Time Backend Plan
 
-**Status:** Architecture and delivery plan  
-**Scope:** Android, iOS, and the existing web prototype  
+**Status:** Active local backend implemented; production hardening and managed-service migration remain
+**Scope:** Android, iOS, and the existing web prototype
 **Product:** Hi Time — short-form video, social discovery, messaging, and voice-note comments
 
-This document turns the current Hi Time product brief and prototype flows into a backend blueprint. It is intentionally implementation-ready, but it does not begin the production backend yet. The first backend should be a secure modular monolith with asynchronous workers; individual services can be split out only when scale or team ownership requires it.
+This document turns the current Hi Time product brief and prototype flows into a backend blueprint. A dependency-free local backend now runs on Node 22+ with built-in SQLite and filesystem uploads, serves the prototype, and exposes the initial `/api/v1` contracts. Production should move the same module boundaries to PostgreSQL/Supabase, private object storage, managed media processing, queues, and push providers. The first production backend should remain a secure modular monolith with asynchronous workers; individual services can be split out only when scale or team ownership requires it.
+
+### Current implementation
+
+- `backend/server.js` serves the app and API on one origin.
+- Authentication, sessions, profiles, follows, blocks, feeds, uploads, posts, likes, saves, comments, voice-comment media, notifications, conversations, search, reports, and feed events are available in local development.
+- `backend/openapi.yaml` documents the initial API surface.
+- `backend/server.test.js` covers the core auth, upload, post, feed, comment, and search flow.
+- `backend/data/` is runtime state and is intentionally ignored by Git.
 
 ---
 

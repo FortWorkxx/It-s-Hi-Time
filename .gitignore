@@ -1,0 +1,15 @@
+# Local backend state
+backend/data/*.sqlite
+backend/data/*.sqlite-shm
+backend/data/*.sqlite-wal
+backend/data/uploads/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Runtime and tooling
+npm-debug.log*
+.DS_Store
+coverage/
