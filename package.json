@@ -1,0 +1,16 @@
+{
+  "name": "hi-time",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hi Time app and dependency-free development backend",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "test": "node --test backend/server.test.js",
+    "check": "node --check backend/server.js && node --check app.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

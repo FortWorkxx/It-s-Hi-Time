@@ -1,0 +1,231 @@
+openapi: 3.0.3
+info:
+  title: Hi Time API
+  version: 1.0.0
+  description: Initial active development API for the Hi Time prototype.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /api/health:
+    get:
+      security: []
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+  /api/v1/auth/register:
+    post:
+      security: []
+      summary: Register an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Account and session created
+  /api/v1/auth/login:
+    post:
+      security: []
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Session created
+  /api/v1/me:
+    get:
+      summary: Get the current user
+      responses:
+        '200':
+          description: Current user
+    patch:
+      summary: Update the current profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName: { type: string, maxLength: 80 }
+                bio: { type: string, maxLength: 280 }
+                avatarUrl: { type: string }
+                visibility: { type: string, enum: [public, private] }
+      responses:
+        '200':
+          description: Updated profile
+  /api/v1/feed/for-you:
+    get:
+      summary: Get the For You feed
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Feed page
+  /api/v1/feed/following:
+    get:
+      summary: Get the Following feed
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Feed page
+  /api/v1/media/upload-sessions:
+    post:
+      summary: Create a direct-upload session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadSessionRequest'
+      responses:
+        '201':
+          description: Upload URLs returned
+  /api/v1/posts:
+    post:
+      summary: Publish a post after media upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostRequest'
+      responses:
+        '201':
+          description: Post created
+  /api/v1/posts/{postId}:
+    get:
+      summary: Get a post
+      parameters:
+        - { $ref: '#/components/parameters/PostId' }
+      responses:
+        '200':
+          description: Post
+    delete:
+      summary: Delete an owned post
+      parameters:
+        - { $ref: '#/components/parameters/PostId' }
+      responses:
+        '200':
+          description: Post deleted
+  /api/v1/posts/{postId}/comments:
+    get:
+      summary: List comments
+      parameters:
+        - { $ref: '#/components/parameters/PostId' }
+      responses:
+        '200':
+          description: Comments
+    post:
+      summary: Add a text or voice comment
+      parameters:
+        - { $ref: '#/components/parameters/PostId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+      responses:
+        '201':
+          description: Comment created
+  /api/v1/search:
+    get:
+      security: []
+      summary: Search users, posts, and tags
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2 }
+      responses:
+        '200':
+          description: Search results
+  /api/v1/trending:
+    get:
+      security: []
+      summary: Get trending tags
+      responses:
+        '200':
+          description: Trending tags
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+    PostId:
+      name: postId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [email, username, password]
+      properties:
+        email: { type: string, format: email }
+        username: { type: string, pattern: '^[a-z0-9_]{3,24}$' }
+        displayName: { type: string, maxLength: 80 }
+        password: { type: string, minLength: 8 }
+    LoginRequest:
+      type: object
+      required: [password]
+      properties:
+        email: { type: string }
+        username: { type: string }
+        password: { type: string }
+    UploadSessionRequest:
+      type: object
+      required: [kind, filename, mimeType]
+      properties:
+        kind: { type: string, enum: [video, image, audio, voice, avatar, cover] }
+        filename: { type: string }
+        mimeType: { type: string }
+        size: { type: integer }
+        durationSeconds: { type: number }
+        width: { type: integer }
+        height: { type: integer }
+    PostRequest:
+      type: object
+      required: [mediaId]
+      properties:
+        mediaId: { type: string, format: uuid }
+        caption: { type: string, maxLength: 150 }
+        tags:
+          type: array
+          items: { type: string }
+        visibility: { type: string, enum: [public, followers, private] }
+        allowComments: { type: boolean }
+        allowDownloads: { type: boolean }
+    CommentRequest:
+      type: object
+      properties:
+        kind: { type: string, enum: [text, voice] }
+        body: { type: string, maxLength: 1000 }
+        mediaId: { type: string, format: uuid }
+        parentId: { type: string, format: uuid }
+        durationSeconds: { type: number }
+        waveform:
+          type: array
+          items: { type: number }
