@@ -417,13 +417,14 @@ function getBlockedIds(db, userId) {
 }
 
 function canViewPost(db, row, viewerId, blockedIds) {
-  if (blockedIds.has(row.author_id)) return false;
+  if (!row || blockedIds.has(row.author_id) || row.status === 'deleted' || row.moderation_state === 'blocked') return false;
+  if (row.author_id === viewerId && row.status !== 'published') return row.moderation_state !== 'blocked';
+  if (row.status !== 'published' || row.moderation_state !== 'approved') return false;
   if (row.visibility === 'public') return true;
   if (!viewerId) return false;
   if (row.author_id === viewerId) return true;
   if (row.visibility === 'followers') return Boolean(get(db, 'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?', [viewerId, row.author_id]));
-  const author = userById(db, row.author_id);
-  return author?.visibility !== 'private' && row.visibility !== 'private';
+  return false;
 }
 
 function mediaJson(asset) {
@@ -783,8 +784,8 @@ async function handleApi(context, req, res, url) {
   }
 
   if (parts[2] === 'feed' && method === 'GET') {
-    const current = userFromRequest(context, req);
     const feedType = parts[3] === 'following' ? 'following' : 'for-you';
+    const current = feedType === 'following' ? requireUser(context, req) : userFromRequest(context, req);
     const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 10), 1), 50);
     const cursor = cursorValue(url.searchParams.get('cursor'));
     const blocked = getBlockedIds(db, current?.id);
@@ -834,7 +835,7 @@ async function handleApi(context, req, res, url) {
   if (parts[2] === 'posts' && parts.length === 5 && (parts[4] === 'like' || parts[4] === 'save')) {
     const current = requireUser(context, req);
     const row = get(db, 'SELECT * FROM posts WHERE id = ?', [id]);
-    assert(row, 404, 'POST_NOT_FOUND', 'Post not found.');
+    assert(row && canViewPost(db, row, current.id, getBlockedIds(db, current.id)), 404, 'POST_NOT_FOUND', 'Post not found.');
     const table = parts[4] === 'like' ? 'post_likes' : 'post_saves';
     if (method === 'POST') {
       run(db, `INSERT OR IGNORE INTO ${table} (user_id, post_id, created_at) VALUES (?, ?, ?)`, [current.id, id, now()]);
@@ -850,25 +851,30 @@ async function handleApi(context, req, res, url) {
   if (parts[2] === 'posts' && parts.length === 5 && parts[4] === 'comments' && method === 'GET') {
     const current = userFromRequest(context, req);
     const post = get(db, 'SELECT * FROM posts WHERE id = ?', [id]);
-    assert(post, 404, 'POST_NOT_FOUND', 'Post not found.');
-    const rows = all(db, "SELECT * FROM comments WHERE post_id = ? AND status = 'published' ORDER BY created_at ASC LIMIT 100", [id]);
+    assert(post && canViewPost(db, post, current?.id, getBlockedIds(db, current?.id)), 404, 'POST_NOT_FOUND', 'Post not found.');
+    const rows = all(db, "SELECT * FROM comments WHERE post_id = ? AND status = 'published' AND moderation_state = 'approved' ORDER BY created_at ASC LIMIT 100", [id]);
     return sendJson(res, 200, { items: rows.map((row) => commentJson(db, row, current?.id)) });
   }
   if (parts[2] === 'posts' && parts.length === 5 && parts[4] === 'comments' && method === 'POST') {
     const current = requireUser(context, req);
     const post = get(db, 'SELECT * FROM posts WHERE id = ?', [id]);
-    assert(post, 404, 'POST_NOT_FOUND', 'Post not found.');
+    assert(post && canViewPost(db, post, current.id, getBlockedIds(db, current.id)), 404, 'POST_NOT_FOUND', 'Post not found.');
     assert(post.allow_comments, 403, 'COMMENTS_DISABLED', 'Comments are disabled for this post.');
     const body = await readJson(req);
     const kind = body.kind === 'voice' ? 'voice' : 'text';
     const text = String(body.body || '').trim().slice(0, 1000);
     const mediaId = body.mediaId ? String(body.mediaId) : null;
-    assert(kind === 'voice' ? mediaId : text.length > 0, 400, 'COMMENT_CONTENT_REQUIRED', 'A text body or voice media asset is required.');
+    assert(kind === 'voice' ? mediaId && !text : !mediaId && text.length > 0, 400, 'COMMENT_CONTENT_REQUIRED', 'A text body or voice media asset is required.');
     if (mediaId) assert(get(db, "SELECT 1 FROM media_assets WHERE id = ? AND owner_id = ? AND kind IN ('voice', 'audio') AND status = 'ready'", [mediaId, current.id]), 400, 'MEDIA_NOT_READY', 'Voice media is not ready.');
+    let parentId = body.parentId ? String(body.parentId) : null;
+    if (parentId) {
+      const parent = get(db, "SELECT id FROM comments WHERE id = ? AND post_id = ? AND status = 'published'", [parentId, id]);
+      assert(parent, 400, 'INVALID_PARENT_COMMENT', 'Parent comment was not found on this post.');
+    }
     const commentId = uuid();
     const createdAt = now();
     run(db, `INSERT INTO comments (id, post_id, author_id, parent_id, kind, body, media_id, duration_seconds, waveform_json, status, moderation_state, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', 'approved', ?, ?)`, [commentId, id, current.id, body.parentId || null, kind, text, mediaId, Number(body.durationSeconds) || null, JSON.stringify(Array.isArray(body.waveform) ? body.waveform.slice(0, 200) : []), createdAt, createdAt]);
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', 'approved', ?, ?)`, [commentId, id, current.id, parentId, kind, text, mediaId, Number(body.durationSeconds) || null, JSON.stringify(Array.isArray(body.waveform) ? body.waveform.slice(0, 200) : []), createdAt, createdAt]);
     if (post.author_id !== current.id) notification(db, post.author_id, current.id, kind === 'voice' ? 'voice_comment_created' : 'comment_created', id, { commentId }, `comment:${commentId}`);
     return sendJson(res, 201, { comment: commentJson(db, get(db, 'SELECT * FROM comments WHERE id = ?', [commentId]), current.id) });
   }
@@ -919,6 +925,7 @@ async function handleApi(context, req, res, url) {
     const body = await readJson(req);
     const target = userByIdentifier(db, String(body.userId || ''));
     assert(target && target.id !== current.id, 400, 'INVALID_RECIPIENT', 'A valid recipient is required.');
+    assert(!get(db, 'SELECT 1 FROM blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)', [current.id, target.id, target.id, current.id]), 403, 'BLOCKED', 'Messaging with this user is unavailable.');
     const conversationId = uuid();
     const createdAt = now();
     run(db, 'INSERT INTO conversations (id, created_by, created_at, updated_at) VALUES (?, ?, ?, ?)', [conversationId, current.id, createdAt, createdAt]);
@@ -936,6 +943,8 @@ async function handleApi(context, req, res, url) {
     const current = requireUser(context, req);
     const conversationId = parts[3];
     assert(ensureUserCanAccessConversation(db, conversationId, current.id), 403, 'FORBIDDEN', 'You are not a member of this conversation.');
+    const otherMembers = all(db, 'SELECT user_id FROM conversation_members WHERE conversation_id = ? AND user_id <> ?', [conversationId, current.id]);
+    assert(!otherMembers.some((member) => get(db, 'SELECT 1 FROM blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)', [current.id, member.user_id, member.user_id, current.id])), 403, 'BLOCKED', 'Messaging with this user is unavailable.');
     const body = await readJson(req);
     const kind = ['text', 'post', 'profile'].includes(body.kind) ? body.kind : 'text';
     const text = String(body.body || '').trim().slice(0, 4000);
@@ -951,15 +960,24 @@ async function handleApi(context, req, res, url) {
 
   if (parts[2] === 'search' && method === 'GET') {
     const current = userFromRequest(context, req);
+    const blockedIds = getBlockedIds(db, current?.id);
     const query = String(url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
     assert(query.length >= 2, 400, 'SEARCH_QUERY_REQUIRED', 'Search query must contain at least 2 characters.');
     const like = `%${query}%`;
-    const users = all(db, 'SELECT * FROM users WHERE username LIKE ? OR display_name LIKE ? LIMIT 20', [like, like]).map((item) => publicUser(db, item, current?.id));
-    const posts = all(db, "SELECT * FROM posts WHERE status = 'published' AND (caption LIKE ? OR tags_json LIKE ?) ORDER BY published_at DESC LIMIT 20", [like, like]).filter((row) => canViewPost(db, row, current?.id, getBlockedIds(db, current?.id))).map((row) => postJson(db, row, current?.id));
+    const users = all(db, 'SELECT * FROM users WHERE status = \'active\' AND (username LIKE ? OR display_name LIKE ?) LIMIT 20', [like, like])
+      .filter((item) => !blockedIds.has(item.id))
+      .map((item) => publicUser(db, item, current?.id));
+    const posts = all(db, "SELECT * FROM posts WHERE status = 'published' AND moderation_state = 'approved' AND (caption LIKE ? OR tags_json LIKE ?) ORDER BY published_at DESC LIMIT 50", [like, like])
+      .filter((row) => canViewPost(db, row, current?.id, blockedIds))
+      .slice(0, 20)
+      .map((row) => postJson(db, row, current?.id));
     return sendJson(res, 200, { users, posts, hashtags: posts.flatMap((post) => post.tags).filter((tag) => tag.toLowerCase().includes(query)).slice(0, 20) });
   }
   if (parts[2] === 'trending' && method === 'GET') {
-    const rows = all(db, "SELECT tags_json FROM posts WHERE status = 'published' AND moderation_state = 'approved'");
+    const current = userFromRequest(context, req);
+    const blockedIds = getBlockedIds(db, current?.id);
+    const rows = all(db, "SELECT * FROM posts WHERE status = 'published' AND moderation_state = 'approved'")
+      .filter((row) => canViewPost(db, row, current?.id, blockedIds));
     const counts = new Map();
     for (const row of rows) for (const tag of safeJson(row.tags_json, [])) counts.set(tag, (counts.get(tag) || 0) + 1);
     const items = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([tag, count]) => ({ tag, postCount: count }));

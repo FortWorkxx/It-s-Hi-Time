@@ -31,6 +31,13 @@ Health check:
 curl http://localhost:4173/api/health
 ```
 
+The OpenAPI contract is available at `backend/openapi.yaml` and is also served locally at `http://localhost:4173/backend/openapi.yaml`. Run the automated backend checks with:
+
+```bash
+npm test
+npm run check
+```
+
 The seeded local account is:
 
 ```text

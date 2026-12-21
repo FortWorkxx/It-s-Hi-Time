@@ -34,6 +34,15 @@ async function jsonRequest(base, route, options = {}) {
   return { response, body };
 }
 
+async function login(app, email, password = 'demo-password') {
+  const result = await jsonRequest(app.base, '/api/v1/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+  assert.equal(result.response.status, 200);
+  return { ...result, headers: { authorization: `Bearer ${result.body.token}` } };
+}
+
 test('health, authentication, feed, upload, post, and comment flow', async (t) => {
   const app = await runningServer();
   t.after(() => app.close());
@@ -100,6 +109,84 @@ test('health, authentication, feed, upload, post, and comment flow', async (t) =
 
   const search = await jsonRequest(app.base, '/api/v1/search?q=backend', { headers: auth });
   assert.equal(search.response.status, 200);
+
+  const logout = await jsonRequest(app.base, '/api/v1/auth/logout', { method: 'POST', headers: auth });
+  assert.equal(logout.response.status, 200);
+  const afterLogout = await jsonRequest(app.base, '/api/v1/me', { headers: auth });
+  assert.equal(afterLogout.response.status, 401);
+});
+
+test('privacy, social graph, messaging, notifications, reports, and events enforce authorization', async (t) => {
+  const app = await runningServer();
+  t.after(() => app.close());
+  const demo = await login(app, 'demo@hitime.app');
+  const leila = await login(app, 'leila@hitime.app');
+  const kai = await login(app, 'kai@hitime.app');
+
+  const anonymousFollowing = await jsonRequest(app.base, '/api/v1/feed/following');
+  assert.equal(anonymousFollowing.response.status, 401);
+
+  const privatePost = await jsonRequest(app.base, '/api/v1/posts', {
+    method: 'POST',
+    headers: leila.headers,
+    body: JSON.stringify({ caption: 'Private backend moment', visibility: 'private' }),
+  });
+  assert.equal(privatePost.response.status, 201);
+  const privatePostId = privatePost.body.post.id;
+  const ownerView = await jsonRequest(app.base, `/api/v1/posts/${privatePostId}`, { headers: leila.headers });
+  assert.equal(ownerView.response.status, 200);
+  const blockedView = await jsonRequest(app.base, `/api/v1/posts/${privatePostId}`, { headers: demo.headers });
+  assert.equal(blockedView.response.status, 404);
+  const hiddenComments = await jsonRequest(app.base, `/api/v1/posts/${privatePostId}/comments`, { headers: demo.headers });
+  assert.equal(hiddenComments.response.status, 404);
+  const hiddenLike = await jsonRequest(app.base, `/api/v1/posts/${privatePostId}/like`, { method: 'POST', headers: demo.headers });
+  assert.equal(hiddenLike.response.status, 404);
+
+  const block = await jsonRequest(app.base, '/api/v1/users/leilao/block', { method: 'POST', headers: demo.headers });
+  assert.equal(block.response.status, 200);
+  const followBlocked = await jsonRequest(app.base, '/api/v1/users/leilao/follow', { method: 'POST', headers: demo.headers });
+  assert.equal(followBlocked.response.status, 403);
+  const blockedSearch = await jsonRequest(app.base, '/api/v1/search?q=leilao', { headers: demo.headers });
+  assert.equal(blockedSearch.response.status, 200);
+  assert.equal(blockedSearch.body.users.some((user) => user.username === 'leilao'), false);
+
+  const conversation = await jsonRequest(app.base, '/api/v1/conversations', {
+    method: 'POST',
+    headers: demo.headers,
+    body: JSON.stringify({ userId: kai.body.user.id }),
+  });
+  assert.equal(conversation.response.status, 201);
+  const conversationId = conversation.body.conversation.id;
+  const message = await jsonRequest(app.base, `/api/v1/conversations/${conversationId}/messages`, {
+    method: 'POST',
+    headers: demo.headers,
+    body: JSON.stringify({ body: 'A persisted message' }),
+  });
+  assert.equal(message.response.status, 201);
+  const kaiMessages = await jsonRequest(app.base, `/api/v1/conversations/${conversationId}`, { headers: kai.headers });
+  assert.equal(kaiMessages.response.status, 200);
+  assert.equal(kaiMessages.body.items[0].body, 'A persisted message');
+  const notifications = await jsonRequest(app.base, '/api/v1/notifications', { headers: kai.headers });
+  assert.equal(notifications.response.status, 200);
+  assert.equal(notifications.body.items.some((item) => item.type === 'message_created'), true);
+  const readAll = await jsonRequest(app.base, '/api/v1/notifications/read-all', { method: 'POST', headers: kai.headers });
+  assert.equal(readAll.response.status, 200);
+  const notificationsAfterRead = await jsonRequest(app.base, '/api/v1/notifications', { headers: kai.headers });
+  assert.equal(notificationsAfterRead.body.unreadCount, 0);
+
+  const report = await jsonRequest(app.base, '/api/v1/reports', {
+    method: 'POST',
+    headers: demo.headers,
+    body: JSON.stringify({ targetType: 'post', targetId: privatePostId, reason: 'test' }),
+  });
+  assert.equal(report.response.status, 201);
+  const events = await jsonRequest(app.base, '/api/v1/events', {
+    method: 'POST',
+    headers: demo.headers,
+    body: JSON.stringify({ events: [{ type: 'watch_started', postId: privatePostId, watchSeconds: 2.5 }] }),
+  });
+  assert.equal(events.response.status, 202);
+  assert.equal(events.body.accepted, 1);
 });
 
 test('registration rejects weak passwords and creates a new session', async (t) => {

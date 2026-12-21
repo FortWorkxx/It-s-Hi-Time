@@ -2,23 +2,70 @@ openapi: 3.0.3
 info:
   title: Hi Time API
   version: 1.0.0
-  description: Initial active development API for the Hi Time prototype.
+  description: >-
+    Versioned local development API for the Hi Time prototype. The local
+    adapter uses SQLite and filesystem media storage; production adapters are
+    described in BACKEND_PLAN.md.
 servers:
   - url: /
+    description: Same-origin local server
 security:
   - bearerAuth: []
+tags:
+  - name: System
+  - name: Auth
+  - name: Profiles
+  - name: Media
+  - name: Feed
+  - name: Posts
+  - name: Comments
+  - name: Notifications
+  - name: Messaging
+  - name: Discovery
+  - name: Safety
+  - name: Analytics
 paths:
   /api/health:
     get:
+      tags: [System]
       security: []
       summary: Health check
       responses:
         '200':
           description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/v1/health:
+    get:
+      tags: [System]
+      security: []
+      summary: Versioned health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/v1/capabilities:
+    get:
+      tags: [System]
+      security: []
+      summary: Discover enabled client features
+      responses:
+        '200':
+          description: Feature flags and adapter information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Capabilities'
   /api/v1/auth/register:
     post:
+      tags: [Auth]
       security: []
-      summary: Register an account
+      summary: Register an account and issue a bearer session
       requestBody:
         required: true
         content:
@@ -28,10 +75,19 @@ paths:
       responses:
         '201':
           description: Account and session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/v1/auth/login:
     post:
+      tags: [Auth]
       security: []
-      summary: Log in
+      summary: Log in by email or username
       requestBody:
         required: true
         content:
@@ -41,49 +97,136 @@ paths:
       responses:
         '200':
           description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke the current bearer session
+      responses:
+        '200':
+          description: Session revoked
   /api/v1/me:
     get:
+      tags: [Profiles]
       summary: Get the current user
       responses:
         '200':
           description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     patch:
+      tags: [Profiles]
       summary: Update the current profile
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                displayName: { type: string, maxLength: 80 }
-                bio: { type: string, maxLength: 280 }
-                avatarUrl: { type: string }
-                visibility: { type: string, enum: [public, private] }
+              $ref: '#/components/schemas/ProfilePatch'
       responses:
         '200':
           description: Updated profile
-  /api/v1/feed/for-you:
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+  /api/v1/users/{identifier}:
     get:
-      summary: Get the For You feed
+      tags: [Profiles]
+      security: []
+      summary: Look up a public profile by ID or username
       parameters:
-        - { $ref: '#/components/parameters/Limit' }
-        - { $ref: '#/components/parameters/Cursor' }
+        - $ref: '#/components/parameters/Identifier'
       responses:
         '200':
-          description: Feed page
-  /api/v1/feed/following:
-    get:
-      summary: Get the Following feed
+          description: Profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/users/{identifier}/follow:
+    post:
+      tags: [Profiles]
+      summary: Follow a user
       parameters:
-        - { $ref: '#/components/parameters/Limit' }
-        - { $ref: '#/components/parameters/Cursor' }
+        - $ref: '#/components/parameters/Identifier'
       responses:
         '200':
-          description: Feed page
+          description: Follow state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  following: { type: boolean }
+    delete:
+      tags: [Profiles]
+      summary: Unfollow a user
+      parameters:
+        - $ref: '#/components/parameters/Identifier'
+      responses:
+        '200':
+          description: Follow state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  following: { type: boolean }
+  /api/v1/users/{identifier}/block:
+    post:
+      tags: [Profiles]
+      summary: Block a user
+      parameters:
+        - $ref: '#/components/parameters/Identifier'
+      responses:
+        '200':
+          description: Block state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  blocked: { type: boolean }
+    delete:
+      tags: [Profiles]
+      summary: Unblock a user
+      parameters:
+        - $ref: '#/components/parameters/Identifier'
+      responses:
+        '200':
+          description: Block state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  blocked: { type: boolean }
   /api/v1/media/upload-sessions:
     post:
-      summary: Create a direct-upload session
+      tags: [Media]
+      summary: Create an owned media upload session
       requestBody:
         required: true
         content:
@@ -92,9 +235,95 @@ paths:
               $ref: '#/components/schemas/UploadSessionRequest'
       responses:
         '201':
-          description: Upload URLs returned
+          description: Upload and status URLs returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadSession'
+  /api/v1/media/{mediaId}/upload:
+    put:
+      tags: [Media]
+      summary: Upload binary media bytes
+      parameters:
+        - $ref: '#/components/parameters/MediaId'
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Media is locally ready
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  media:
+                    $ref: '#/components/schemas/Media'
+  /api/v1/media/{mediaId}/complete:
+    post:
+      tags: [Media]
+      summary: Complete an upload with final media metadata
+      parameters:
+        - $ref: '#/components/parameters/MediaId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaCompleteRequest'
+      responses:
+        '200':
+          description: Updated media asset
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  media:
+                    $ref: '#/components/schemas/Media'
+  /api/v1/media/{mediaId}/status:
+    get:
+      tags: [Media]
+      summary: Get the status of an owned media asset
+      parameters:
+        - $ref: '#/components/parameters/MediaId'
+      responses:
+        '200':
+          description: Media status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  media:
+                    $ref: '#/components/schemas/Media'
+  /api/v1/feed/for-you:
+    get:
+      tags: [Feed]
+      security: []
+      summary: Get the safety-filtered For You feed
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          $ref: '#/components/responses/Feed'
+  /api/v1/feed/following:
+    get:
+      tags: [Feed]
+      summary: Get the authenticated user's Following feed
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          $ref: '#/components/responses/Feed'
   /api/v1/posts:
     post:
+      tags: [Posts]
       summary: Publish a post after media upload
       requestBody:
         required: true
@@ -105,33 +334,97 @@ paths:
       responses:
         '201':
           description: Post created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  post:
+                    $ref: '#/components/schemas/Post'
   /api/v1/posts/{postId}:
     get:
-      summary: Get a post
+      tags: [Posts]
+      summary: Get a privacy-filtered post
       parameters:
-        - { $ref: '#/components/parameters/PostId' }
+        - $ref: '#/components/parameters/PostId'
       responses:
         '200':
           description: Post
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  post:
+                    $ref: '#/components/schemas/Post'
+        '404':
+          $ref: '#/components/responses/NotFound'
     delete:
+      tags: [Posts]
       summary: Delete an owned post
       parameters:
-        - { $ref: '#/components/parameters/PostId' }
+        - $ref: '#/components/parameters/PostId'
       responses:
         '200':
           description: Post deleted
+  /api/v1/posts/{postId}/like:
+    post:
+      tags: [Posts]
+      summary: Like a visible post
+      parameters:
+        - $ref: '#/components/parameters/PostId'
+      responses:
+        '200':
+          $ref: '#/components/responses/LikeState'
+    delete:
+      tags: [Posts]
+      summary: Unlike a visible post
+      parameters:
+        - $ref: '#/components/parameters/PostId'
+      responses:
+        '200':
+          $ref: '#/components/responses/LikeState'
+  /api/v1/posts/{postId}/save:
+    post:
+      tags: [Posts]
+      summary: Save a visible post
+      parameters:
+        - $ref: '#/components/parameters/PostId'
+      responses:
+        '200':
+          $ref: '#/components/responses/SaveState'
+    delete:
+      tags: [Posts]
+      summary: Unsave a visible post
+      parameters:
+        - $ref: '#/components/parameters/PostId'
+      responses:
+        '200':
+          $ref: '#/components/responses/SaveState'
   /api/v1/posts/{postId}/comments:
     get:
-      summary: List comments
+      tags: [Comments]
+      security: []
+      summary: List approved comments on a visible post
       parameters:
-        - { $ref: '#/components/parameters/PostId' }
+        - $ref: '#/components/parameters/PostId'
       responses:
         '200':
           description: Comments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Comment'
     post:
+      tags: [Comments]
       summary: Add a text or voice comment
       parameters:
-        - { $ref: '#/components/parameters/PostId' }
+        - $ref: '#/components/parameters/PostId'
       requestBody:
         required: true
         content:
@@ -141,31 +434,230 @@ paths:
       responses:
         '201':
           description: Comment created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  comment:
+                    $ref: '#/components/schemas/Comment'
+  /api/v1/comments/{commentId}:
+    delete:
+      tags: [Comments]
+      summary: Delete an owned comment
+      parameters:
+        - $ref: '#/components/parameters/CommentId'
+      responses:
+        '200':
+          description: Comment deleted
+  /api/v1/comments/{commentId}/like:
+    post:
+      tags: [Comments]
+      summary: Like a comment
+      parameters:
+        - $ref: '#/components/parameters/CommentId'
+      responses:
+        '200':
+          $ref: '#/components/responses/LikeState'
+    delete:
+      tags: [Comments]
+      summary: Unlike a comment
+      parameters:
+        - $ref: '#/components/parameters/CommentId'
+      responses:
+        '200':
+          $ref: '#/components/responses/LikeState'
+  /api/v1/notifications:
+    get:
+      tags: [Notifications]
+      summary: List the authenticated user's in-app notifications
+      responses:
+        '200':
+          description: Notifications and unread count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unreadCount: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
+  /api/v1/notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Mark all notifications read
+      responses:
+        '200':
+          description: Notifications marked read
+  /api/v1/notifications/{notificationId}:
+    post:
+      tags: [Notifications]
+      summary: Mark one notification read
+      parameters:
+        - $ref: '#/components/parameters/NotificationId'
+      responses:
+        '200':
+          description: Notification marked read
+  /api/v1/conversations:
+    get:
+      tags: [Messaging]
+      summary: List conversations for the current user
+      responses:
+        '200':
+          description: Conversations
+    post:
+      tags: [Messaging]
+      summary: Start a one-to-one conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Conversation created
+  /api/v1/conversations/{conversationId}:
+    get:
+      tags: [Messaging]
+      summary: List messages in a conversation the user belongs to
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        '200':
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+  /api/v1/conversations/{conversationId}/messages:
+    post:
+      tags: [Messaging]
+      summary: Send a text or reference message
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageRequest'
+      responses:
+        '201':
+          description: Message created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    $ref: '#/components/schemas/Message'
   /api/v1/search:
     get:
+      tags: [Discovery]
       security: []
-      summary: Search users, posts, and tags
+      summary: Search users, visible posts, and tags
       parameters:
         - name: q
           in: query
           required: true
-          schema: { type: string, minLength: 2 }
+          schema: { type: string, minLength: 2, maxLength: 80 }
       responses:
         '200':
           description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+                  posts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Post'
+                  hashtags:
+                    type: array
+                    items: { type: string }
   /api/v1/trending:
     get:
+      tags: [Discovery]
       security: []
-      summary: Get trending tags
+      summary: Get visible trending tags
       responses:
         '200':
           description: Trending tags
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        tag: { type: string }
+                        postCount: { type: integer }
+  /api/v1/reports:
+    post:
+      tags: [Safety]
+      summary: Report a post, user, comment, or message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+      responses:
+        '201':
+          description: Report accepted
+  /api/v1/events:
+    post:
+      tags: [Analytics]
+      summary: Ingest authenticated feed engagement events
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/EventRequest'
+                - type: object
+                  required: [events]
+                  properties:
+                    events:
+                      type: array
+                      maxItems: 100
+                      items:
+                        $ref: '#/components/schemas/EventRequest'
+      responses:
+        '202':
+          description: Events accepted for local persistence
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
+      bearerFormat: opaque-session-token
   parameters:
+    Identifier:
+      name: identifier
+      in: path
+      required: true
+      schema: { type: string }
     Limit:
       name: limit
       in: query
@@ -179,7 +671,137 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    MediaId:
+      name: mediaId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CommentId:
+      name: commentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    NotificationId:
+      name: notificationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ConversationId:
+      name: conversationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Authentication is required or invalid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Resource conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found or not visible
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Feed:
+      description: Cursor-paginated feed
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              feed: { type: string, enum: [for-you, following] }
+              nextCursor: { type: string, nullable: true }
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+    LikeState:
+      description: Like state
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              liked: { type: boolean }
+    SaveState:
+      description: Save state
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              saved: { type: boolean }
   schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            requestId: { type: string }
+            details: { type: object }
+    Health:
+      type: object
+      required: [ok, service, version, database]
+      properties:
+        ok: { type: boolean }
+        service: { type: string }
+        version: { type: string }
+        database: { type: string }
+        time: { type: string, format: date-time }
+    Capabilities:
+      type: object
+      properties:
+        version: { type: string }
+        features:
+          type: object
+          additionalProperties: { type: boolean }
+        note: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        displayName: { type: string }
+        bio: { type: string }
+        avatarUrl: { type: string }
+        visibility: { type: string, enum: [public, private] }
+        role: { type: string }
+        followersCount: { type: integer }
+        followingCount: { type: integer }
+        isFollowing: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    Session:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token: { type: string }
+        expiresAt: { type: string, format: date-time }
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        token: { type: string }
+        expiresAt: { type: string, format: date-time }
     RegisterRequest:
       type: object
       required: [email, username, password]
@@ -187,45 +809,172 @@ components:
         email: { type: string, format: email }
         username: { type: string, pattern: '^[a-z0-9_]{3,24}$' }
         displayName: { type: string, maxLength: 80 }
-        password: { type: string, minLength: 8 }
+        password: { type: string, minLength: 8, format: password }
     LoginRequest:
       type: object
       required: [password]
       properties:
         email: { type: string }
         username: { type: string }
-        password: { type: string }
+        password: { type: string, format: password }
+    ProfilePatch:
+      type: object
+      properties:
+        displayName: { type: string, maxLength: 80 }
+        bio: { type: string, maxLength: 280 }
+        avatarUrl: { type: string, maxLength: 500 }
+        visibility: { type: string, enum: [public, private] }
     UploadSessionRequest:
       type: object
       required: [kind, filename, mimeType]
       properties:
         kind: { type: string, enum: [video, image, audio, voice, avatar, cover] }
-        filename: { type: string }
+        filename: { type: string, maxLength: 180 }
+        mimeType: { type: string, maxLength: 120 }
+        size: { type: integer, minimum: 0, maximum: 104857600 }
+        durationSeconds: { type: number, minimum: 0 }
+        width: { type: integer, minimum: 0 }
+        height: { type: integer, minimum: 0 }
+    UploadSession:
+      type: object
+      properties:
+        uploadId: { type: string, format: uuid }
+        uploadUrl: { type: string }
+        completeUrl: { type: string }
+        statusUrl: { type: string }
+        expiresAt: { type: string, format: date-time }
+    MediaCompleteRequest:
+      type: object
+      properties:
+        durationSeconds: { type: number, minimum: 0 }
+        width: { type: integer, minimum: 0 }
+        height: { type: integer, minimum: 0 }
+    Media:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        originalName: { type: string }
         mimeType: { type: string }
-        size: { type: integer }
-        durationSeconds: { type: number }
-        width: { type: integer }
-        height: { type: integer }
+        sizeBytes: { type: integer }
+        durationSeconds: { type: number, nullable: true }
+        width: { type: integer, nullable: true }
+        height: { type: integer, nullable: true }
+        status: { type: string, enum: [created, uploading, processing, ready, failed, blocked, deleted] }
+        url: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
     PostRequest:
       type: object
-      required: [mediaId]
       properties:
         mediaId: { type: string, format: uuid }
         caption: { type: string, maxLength: 150 }
+        tags:
+          type: array
+          maxItems: 20
+          items: { type: string }
+        visibility: { type: string, enum: [public, followers, private] }
+        allowComments: { type: boolean }
+        allowDownloads: { type: boolean }
+    Post:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        author:
+          $ref: '#/components/schemas/User'
+        media:
+          allOf:
+            - $ref: '#/components/schemas/Media'
+          nullable: true
+        caption: { type: string }
         tags:
           type: array
           items: { type: string }
         visibility: { type: string, enum: [public, followers, private] }
         allowComments: { type: boolean }
         allowDownloads: { type: boolean }
+        status: { type: string }
+        moderationState: { type: string }
+        likesCount: { type: integer }
+        commentsCount: { type: integer }
+        isLiked: { type: boolean }
+        isSaved: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        publishedAt: { type: string, format: date-time, nullable: true }
     CommentRequest:
       type: object
       properties:
-        kind: { type: string, enum: [text, voice] }
+        kind: { type: string, enum: [text, voice], default: text }
         body: { type: string, maxLength: 1000 }
         mediaId: { type: string, format: uuid }
         parentId: { type: string, format: uuid }
-        durationSeconds: { type: number }
+        durationSeconds: { type: number, minimum: 0 }
+        waveform:
+          type: array
+          maxItems: 200
+          items: { type: number }
+    Comment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        postId: { type: string, format: uuid }
+        parentId: { type: string, format: uuid, nullable: true }
+        author:
+          $ref: '#/components/schemas/User'
+        kind: { type: string, enum: [text, voice] }
+        body: { type: string }
+        media:
+          allOf:
+            - $ref: '#/components/schemas/Media'
+          nullable: true
+        durationSeconds: { type: number, nullable: true }
         waveform:
           type: array
           items: { type: number }
+        likesCount: { type: integer }
+        isLiked: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        actor:
+          allOf:
+            - $ref: '#/components/schemas/User'
+          nullable: true
+        entityId: { type: string, nullable: true }
+        payload: { type: object }
+        readAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+    MessageRequest:
+      type: object
+      properties:
+        kind: { type: string, enum: [text, post, profile], default: text }
+        body: { type: string, maxLength: 4000 }
+        referenceId: { type: string }
+    Message:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        senderId: { type: string, format: uuid }
+        kind: { type: string }
+        body: { type: string }
+        referenceId: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    ReportRequest:
+      type: object
+      required: [targetType, targetId, reason]
+      properties:
+        targetType: { type: string, maxLength: 40 }
+        targetId: { type: string, maxLength: 100 }
+        reason: { type: string, maxLength: 80 }
+        details: { type: string, maxLength: 1000 }
+    EventRequest:
+      type: object
+      properties:
+        type: { type: string, maxLength: 80 }
+        eventType: { type: string, maxLength: 80 }
+        postId: { type: string, format: uuid }
+        sessionId: { type: string }
+        watchSeconds: { type: number, minimum: 0 }
+        clientVersion: { type: string, maxLength: 40 }
