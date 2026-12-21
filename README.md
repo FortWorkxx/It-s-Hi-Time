@@ -1246,3 +1246,40 @@ HI TIME
 Your time. Your moments. Your world.
 
 Discover. Create. Connect.
+
+---
+
+## Interactive prototype
+
+The first milestone described above is now implemented as a responsive, mobile-first HTML, CSS and JavaScript prototype in `index.html`, `styles.css` and `app.js`.
+
+### Run locally
+
+From the repository root, start a static server:
+
+```bash
+python3 -m http.server 4173 --bind 0.0.0.0
+```
+
+Then open `http://localhost:4173` in a browser. The prototype is designed to work across Android and iPhone-sized viewports as well as desktop screens.
+
+### Included prototype flows
+
+- Premium navy, gold and black Hi Time visual identity.
+- Black default background with dark glass-blue surfaces, gold outlines and royal-blue interactions.
+- Light and System theme modes in Settings, with glass-white surfaces, dark-blue outlines and gold interactions for Light mode.
+- Centered portrait-first Home feed for desktop and tablet screens with For You / Following tabs, vertical feed navigation, likes, saves, follows, mute and share feedback.
+- Discover search, filters, trending hashtags, creator suggestions and a visual moment grid.
+- Responsive Create flow with camera preview, recording timer, upload picker, prompts, caption and hashtag editor, audience/privacy controls, comment/download toggles, soundtrack attachment, draft saving and publish-to-feed/profile behavior.
+- Music picker with searchable global genre/artist metadata, preview controls, device audio attachment and music details carried into the editor preview and published feed card.
+- Browser speaker-output controls: an explicit sound-enable action unlocks the browser audio destination after a user gesture, while library prototype preview tones, selected device audio, published-moment audio, uploaded-video sound and voice-note/comment playback use standard Web Audio or HTML media behavior. The browser and operating system choose the default speaker or connected output; the prototype cannot claim a specific physical device.
+- The catalog intentionally has no live song files yet: its audible previews are generated tones clearly marked as prototype previews until licensed/open assets or a suitable music API is connected.
+- Autoplay-safe feedback for blocked, unsupported or unavailable audio, plus play/pause and per-moment sound controls.
+- Inbox with conversations, direct-message composer, activity tabs and voice-message preview.
+- Profile with moments, liked and saved tabs, profile actions and creator analytics entry point.
+- Responsive comments drawer/bottom sheet with Top/Newest sorting, text replies, likes, creator voice-comment privacy controls, moderation/reporting actions, deletion for personal comments, optional voice-note transcripts, MediaRecorder capture when available with a clear demo fallback, recording timer/waveform, playback and send/cancel flow.
+- Welcome/login and settings modals, keyboard shortcut support, responsive mobile navigation and accessible controls.
+- Interactive command shortcuts: `H` Home, `D` Discover, `C` Create, `I` Inbox, `P` Profile, `/` search and `⌘/Ctrl + K` Discover search.
+- Global click feedback, active setting rows, online/offline feedback and responsive voice-reply toggles so every prototype control acknowledges interaction.
+
+The media, authentication, messaging, voice recording and analytics behaviors are intentionally simulated for this prototype. Production work will replace them with React Native/Expo screens, secure authentication, backend data, cloud media storage, moderation and real audio/video services as described in the master brief.
