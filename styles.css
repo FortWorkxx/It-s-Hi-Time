@@ -3560,6 +3560,135 @@ html[data-theme] .profile-edit-field input[readonly] {
   position: relative;
   z-index: 1;
 }
+.avatar-viewer-art {
+  position: absolute !important;
+  z-index: 0 !important;
+  inset: 0;
+  overflow: hidden;
+  perspective: 900px;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.avatar-art-orb {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(54vw, 360px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 31% 26%, rgba(255, 238, 183, .45) 0 2%, transparent 8%),
+    radial-gradient(circle at 42% 38%, rgba(222, 164, 63, .24), transparent 30%),
+    radial-gradient(circle at 60% 68%, rgba(140, 70, 31, .18), transparent 34%),
+    radial-gradient(circle at 50% 50%, rgba(10, 10, 12, .1) 0 38%, #000 74%);
+  box-shadow: inset -28px -20px 48px rgba(0, 0, 0, .8), 0 0 55px rgba(230, 185, 87, .13);
+  transform: translate(-50%, -50%) translateZ(-80px);
+  animation: avatar-art-breathe 8s ease-in-out infinite;
+}
+.avatar-art-orb::before {
+  position: absolute;
+  inset: 9%;
+  border: 1px solid rgba(230, 185, 87, .15);
+  border-radius: 50%;
+  box-shadow: inset 12px 5px 20px rgba(255, 219, 124, .08);
+  content: "";
+  transform: rotate(-24deg) scaleY(.72);
+}
+.avatar-art-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(84%, 560px);
+  height: min(48%, 240px);
+  border: 1px solid rgba(230, 185, 87, .35);
+  border-radius: 50%;
+  box-shadow: 0 0 20px rgba(230, 185, 87, .08), inset 0 0 16px rgba(230, 185, 87, .05);
+  mix-blend-mode: screen;
+  transform-style: preserve-3d;
+}
+.avatar-art-ring-one {
+  transform: translate(-50%, -50%) rotateX(66deg) rotateZ(18deg) translateZ(-90px);
+  animation: avatar-art-ring-one 18s linear infinite;
+}
+.avatar-art-ring-two {
+  width: min(70%, 460px);
+  height: min(35%, 185px);
+  border-color: rgba(255, 219, 124, .26);
+  transform: translate(-50%, -50%) rotateX(70deg) rotateY(35deg) rotateZ(-35deg) translateZ(-30px);
+  animation: avatar-art-ring-two 14s linear infinite reverse;
+}
+.avatar-art-ring-three {
+  width: min(92%, 620px);
+  height: min(58%, 280px);
+  border-color: rgba(154, 76, 38, .28);
+  border-style: dashed;
+  transform: translate(-50%, -50%) rotateX(78deg) rotateZ(88deg) translateZ(-130px);
+  animation: avatar-art-ring-three 24s linear infinite;
+}
+.avatar-art-cube {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(150px, 32vw, 260px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(230, 185, 87, .16);
+  box-shadow: inset 0 0 28px rgba(230, 185, 87, .06), 0 0 25px rgba(0, 0, 0, .55);
+  transform: translate(-50%, -50%) rotateX(58deg) rotateZ(45deg) translateZ(-40px);
+  transform-style: preserve-3d;
+  animation: avatar-art-cube 16s ease-in-out infinite;
+}
+.avatar-art-cube::before,
+.avatar-art-cube::after {
+  position: absolute;
+  inset: 12%;
+  border: 1px solid rgba(255, 219, 124, .16);
+  content: "";
+}
+.avatar-art-cube::before {
+  transform: translateZ(38px) rotateZ(13deg);
+}
+.avatar-art-cube::after {
+  inset: 24%;
+  border-color: rgba(154, 76, 38, .22);
+  transform: translateZ(70px) rotateZ(-19deg);
+}
+.avatar-art-particles {
+  position: absolute;
+  inset: 0;
+  opacity: .72;
+  background:
+    radial-gradient(circle at 17% 24%, rgba(255, 219, 124, .78) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 79% 19%, rgba(230, 185, 87, .62) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 86% 72%, rgba(255, 238, 183, .62) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 11% 78%, rgba(154, 76, 38, .62) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 68% 87%, rgba(230, 185, 87, .58) 0 1px, transparent 1.7px);
+  transform: translateZ(40px);
+  animation: avatar-art-particle-drift 12s ease-in-out infinite;
+}
+@keyframes avatar-art-breathe {
+  0%, 100% { transform: translate(-50%, -50%) translateZ(-80px) scale(.96); }
+  50% { transform: translate(-50%, -50%) translateZ(-40px) scale(1.04); }
+}
+@keyframes avatar-art-ring-one {
+  from { transform: translate(-50%, -50%) rotateX(66deg) rotateZ(18deg) translateZ(-90px); }
+  to { transform: translate(-50%, -50%) rotateX(66deg) rotateZ(378deg) translateZ(-90px); }
+}
+@keyframes avatar-art-ring-two {
+  from { transform: translate(-50%, -50%) rotateX(70deg) rotateY(35deg) rotateZ(-35deg) translateZ(-30px); }
+  to { transform: translate(-50%, -50%) rotateX(70deg) rotateY(395deg) rotateZ(325deg) translateZ(-30px); }
+}
+@keyframes avatar-art-ring-three {
+  from { transform: translate(-50%, -50%) rotateX(78deg) rotateZ(88deg) translateZ(-130px); }
+  to { transform: translate(-50%, -50%) rotateX(78deg) rotateZ(-272deg) translateZ(-130px); }
+}
+@keyframes avatar-art-cube {
+  0%, 100% { transform: translate(-50%, -50%) rotateX(58deg) rotateZ(45deg) translateZ(-40px); }
+  50% { transform: translate(-50%, -50%) rotateX(72deg) rotateZ(225deg) translateZ(15px) scale(1.08); }
+}
+@keyframes avatar-art-particle-drift {
+  0%, 100% { opacity: .45; transform: translate3d(0, 4px, 40px); }
+  50% { opacity: .9; transform: translate3d(0, -8px, 70px); }
+}
 .avatar-viewer-photo {
   display: grid;
   width: min(72vw, 285px);
