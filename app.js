@@ -53,6 +53,7 @@
   let isRecordingComment = false;
   let hasVoiceRecording = false;
   let activeConversation = 'maya';
+  let avatarViewerTrigger = null;
   let pendingMedia = { type: 'demo', url: '', name: 'Camera preview' };
   let pendingPrompt = '';
   let postCount = 0;
@@ -142,7 +143,17 @@
     }
   };
 
+  const makeAvatarsInteractive = (scope = document) => {
+    $$('.avatar:not(.avatar-group)', scope).forEach((avatar) => {
+      avatar.setAttribute('role', 'button');
+      avatar.tabIndex = 0;
+      avatar.removeAttribute('aria-hidden');
+      if (!avatar.hasAttribute('aria-label')) avatar.setAttribute('aria-label', 'View profile picture');
+    });
+  };
+
   applyProfileToUI();
+  makeAvatarsInteractive();
 
   const audioOutput = {
     context: null,
@@ -412,7 +423,74 @@
       if (trigger instanceof HTMLElement && document.contains(trigger)) setTimeout(() => trigger.focus(), 0);
     }
     if (name === 'music') stopMusicPreview();
+    if (name === 'avatarViewer') {
+      const trigger = avatarViewerTrigger;
+      avatarViewerTrigger = null;
+      if (trigger instanceof HTMLElement && document.contains(trigger)) setTimeout(() => trigger.focus(), 0);
+    }
     if (!$$('.modal-layer:not([hidden])').length) setBodyLock(false);
+  };
+
+  const avatarColorClasses = ['avatar-sage', 'avatar-coral', 'avatar-lilac', 'avatar-blue', 'avatar-peach'];
+  const getAvatarViewerDetails = (avatar) => {
+    const isOwnAvatar = avatar.matches('[data-profile-avatar], [data-profile-edit-avatar]');
+    const isEditingAvatar = avatar.matches('[data-profile-edit-avatar]');
+    let name = isOwnAvatar ? (isEditingAvatar ? ($('#profileDisplayName')?.value.trim() || profile.displayName) : profile.displayName) : '';
+    let handle = isOwnAvatar ? `@${profile.username}` : '';
+    let imageData = isOwnAvatar ? (isEditingAvatar ? pendingProfileAvatar : profile.avatarData) : '';
+
+    const card = avatar.closest('.video-card');
+    const comment = avatar.closest('.comment');
+    const creator = avatar.closest('.creator-row');
+    const conversation = avatar.closest('.conversation');
+    const chatPerson = avatar.closest('.chat-person');
+    if (!isOwnAvatar && card) {
+      name = card.dataset.author || 'Hi Time creator';
+      handle = card.dataset.handle ? `@${card.dataset.handle}` : '';
+    } else if (!isOwnAvatar && comment) {
+      name = $('.comment-meta strong', comment)?.textContent?.replace(/\s+VOICE$/i, '').trim() || 'Hi Time member';
+    } else if (!isOwnAvatar && creator) {
+      name = $('strong', creator)?.textContent?.trim() || 'Hi Time creator';
+      handle = $('small', creator)?.textContent?.trim() || '';
+    } else if (!isOwnAvatar && conversation) {
+      name = $('.conversation-copy strong', conversation)?.textContent?.trim() || 'Hi Time member';
+    } else if (!isOwnAvatar && chatPerson) {
+      name = $('strong', chatPerson)?.textContent?.trim() || 'Hi Time member';
+    } else if (!isOwnAvatar && avatar.closest('.message')) {
+      name = 'Conversation participant';
+    }
+
+    if (!imageData && name === profile.displayName) imageData = profile.avatarData;
+    const initials = avatar.textContent.replace(/\s+/g, '').slice(0, 3).toUpperCase() || profileInitials(name);
+    return {
+      name: name || 'Hi Time member',
+      handle,
+      imageData,
+      initials,
+      colors: avatarColorClasses.filter((className) => avatar.classList.contains(className))
+    };
+  };
+
+  const openAvatarViewer = (avatar) => {
+    if (!avatar || avatar.classList.contains('avatar-group')) return;
+    const details = getAvatarViewerDetails(avatar);
+    const title = $('#avatarViewerTitle');
+    const handle = $('#avatarViewerHandle');
+    const photo = $('#avatarViewerPhoto');
+    const note = $('#avatarViewerNote');
+    if (!photo) return;
+    photo.className = ['avatar-viewer-photo', ...details.colors].join(' ');
+    setProfileAvatarElement(photo, details.imageData, details.initials);
+    photo.setAttribute('aria-label', `${details.name} profile picture`);
+    if (title) title.textContent = details.name;
+    if (handle) {
+      handle.textContent = details.handle;
+      handle.hidden = !details.handle;
+    }
+    if (note) note.textContent = details.imageData ? 'Tap outside to close' : 'No profile photo yet — showing initials';
+    avatarViewerTrigger = avatar;
+    openModal('avatarViewer');
+    setTimeout(() => $('#avatarViewerClose')?.focus(), 0);
   };
 
   const updateProfileEditPhotoControls = () => {
@@ -1408,6 +1486,7 @@
     article.innerHTML = `${art}<div class="video-vignette"></div><div class="video-topline"><span class="live-signal"><i></i> JUST NOW</span><button class="video-more" data-action="more" aria-label="More options"><svg><use href="#icon-more"></use></svg></button></div><div class="video-caption"><div class="creator-line"><button class="avatar avatar-sage avatar-small" data-profile-avatar data-action="author" aria-label="Open ${escapeHtml(profile.displayName)} profile">${escapeHtml(profileInitials(profile.displayName))}</button><button class="creator-name" data-action="author">${escapeHtml(profile.displayName)}</button><button class="follow-link following" data-action="follow">Following</button></div><p>${escapeHtml(caption)}</p><div class="tag-line">${tags.split(' ').map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div><div class="audio-line"><svg><use href="#icon-music"></use></svg><span>${music ? `${escapeHtml(music.title)} · ${escapeHtml(music.artist)}` : `Original sound · ${escapeHtml(profile.displayName)}`}</span><span class="equalizer"><i></i><i></i><i></i></span></div></div><div class="video-actions"><button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>0</b></button><button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>0</b></button><button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button><button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button><button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button></div>`;
     stage.prepend(article);
     applyProfileToUI();
+    makeAvatarsInteractive(article);
     addPublishedMomentToProfile(media);
     postCount += 1;
     feedIndex = 0;
@@ -1824,8 +1903,11 @@
         toggleCardAudio(target);
         break;
       case 'author':
-        showView('profile');
-        showToast('Creator profile preview');
+        if (target.classList.contains('avatar')) openAvatarViewer(target);
+        else {
+          showView('profile');
+          showToast('Creator profile preview');
+        }
         break;
       case 'browse':
         showView('discover');
@@ -1949,8 +2031,21 @@
     }
   });
 
+  document.addEventListener('click', (event) => {
+    const clickedElement = event.target instanceof Element ? event.target : null;
+    const avatar = clickedElement?.closest('.avatar');
+    if (!avatar || avatar.classList.contains('avatar-group') || avatar.closest('#avatarViewerModal') || avatar.closest('[data-action="author"]')) return;
+    openAvatarViewer(avatar);
+  });
+
   document.addEventListener('keydown', (event) => {
     const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+    const focusedAvatar = document.activeElement instanceof Element ? document.activeElement.closest('.avatar') : null;
+    if (!typing && focusedAvatar && !focusedAvatar.classList.contains('avatar-group') && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      openAvatarViewer(focusedAvatar);
+      return;
+    }
     const shortcutViews = { h: 'home', d: 'discover', c: 'create', i: 'inbox', p: 'profile' };
     if (!typing && !event.metaKey && !event.ctrlKey && shortcutViews[event.key.toLowerCase()]) {
       event.preventDefault();
@@ -1970,12 +2065,17 @@
       $('#discoverSearch')?.focus();
     }
     if (event.key === 'Escape') {
+      if ($('#avatarViewerModal') && !$('#avatarViewerModal').hidden) {
+        closeModal('avatarViewer');
+        event.preventDefault();
+        return;
+      }
       if (activeCommentTarget && $('#commentModal') && !$('#commentModal').hidden) {
         hideCommentActions();
         event.preventDefault();
         return;
       }
-      ['comments', 'editor', 'auth', 'settings', 'profileEdit'].forEach((name) => {
+      ['comments', 'editor', 'auth', 'settings', 'profileEdit', 'avatarViewer'].forEach((name) => {
         const modal = $(`#${name}Modal`);
         if (modal && !modal.hidden) closeModal(name);
       });
