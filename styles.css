@@ -3387,3 +3387,89 @@ html[data-theme] .profile-edit-field input[readonly] {
     text-align: left;
   }
 }
+
+/* Profile picture picker ----------------------------------------------------- */
+.avatar.profile-photo-active {
+  color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+.profile-photo-control {
+  position: relative;
+  flex: 0 0 auto;
+}
+.profile-photo-control .profile-edit-avatar {
+  display: grid;
+}
+.profile-photo-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  width: 23px;
+  height: 23px;
+  color: var(--ink);
+  border: 2px solid var(--glass-surface-strong);
+  border-radius: 50%;
+  background: var(--gold);
+  place-items: center;
+}
+.profile-photo-badge svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+.profile-photo-copy {
+  min-width: 0;
+  flex: 1;
+}
+.profile-photo-copy > small {
+  max-width: 330px;
+}
+.profile-photo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 9px;
+}
+.profile-photo-button {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 9px;
+  cursor: pointer;
+}
+.profile-photo-button svg {
+  width: 13px;
+  height: 13px;
+}
+.profile-remove-photo {
+  font-size: 9px;
+}
+.profile-avatar-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.profile-avatar-input:focus-visible + * {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .profile-photo-copy > small {
+    font-size: 9px;
+  }
+  .profile-photo-actions {
+    gap: 8px;
+  }
+  .profile-photo-button {
+    min-height: 34px;
+    font-size: 10px;
+  }
+}
