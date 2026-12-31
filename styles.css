@@ -3485,10 +3485,10 @@ html[data-theme] .profile-edit-field input[readonly] {
   width: min(720px, calc(100% - 32px));
   overflow: hidden;
   color: #f7f0dd;
-  border: 1px solid rgba(230, 185, 87, .62);
+  border: 1px solid rgba(230, 185, 87, .68);
   border-radius: 24px;
-  background: linear-gradient(135deg, rgba(238, 188, 82, .13), rgba(43, 24, 15, .8) 28%, rgba(7, 7, 8, .94) 58%, rgba(49, 19, 24, .78));
-  box-shadow: 0 30px 90px rgba(0, 0, 0, .62), 0 0 65px rgba(182, 104, 41, .14);
+  background: linear-gradient(135deg, rgba(238, 188, 82, .1), rgba(18, 15, 8, .78) 28%, rgba(0, 0, 0, .98) 62%, rgba(5, 5, 6, .99));
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .78), 0 0 65px rgba(182, 104, 41, .14);
   backdrop-filter: blur(25px) saturate(130%);
   animation: modal-in .3s ease both;
   transform: translate(-50%, -50%);
@@ -3500,6 +3500,7 @@ html[data-theme] .profile-edit-field input[readonly] {
   gap: 18px;
   padding: 24px 26px 19px;
   border-bottom: 1px solid var(--line);
+  background: rgba(0, 0, 0, .46);
 }
 .avatar-viewer-header h2 {
   margin: 8px 0 4px;
@@ -3522,15 +3523,42 @@ html[data-theme] .profile-edit-field input[readonly] {
   height: 34px;
 }
 .avatar-viewer-stage {
+  position: relative;
   display: grid;
   min-height: 355px;
+  overflow: hidden;
+  isolation: isolate;
   padding: 30px 24px;
-  background:
-    radial-gradient(ellipse at 50% 35%, rgba(230, 185, 87, .26) 0%, rgba(165, 100, 33, .12) 22%, transparent 48%),
-    radial-gradient(circle at 96% 12%, rgba(108, 37, 34, .3), transparent 36%),
-    radial-gradient(circle at 5% 100%, rgba(92, 51, 25, .24), transparent 34%),
-    linear-gradient(135deg, rgba(5, 5, 6, .98), rgba(20, 12, 10, .96) 54%, rgba(5, 5, 6, .99));
+  background-color: #020304;
+  background-image:
+    linear-gradient(rgba(230, 185, 87, .07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(230, 185, 87, .07) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 35%, rgba(230, 185, 87, .2) 0%, rgba(165, 100, 33, .1) 22%, transparent 48%),
+    radial-gradient(circle at 96% 12%, rgba(108, 37, 34, .22), transparent 32%),
+    linear-gradient(135deg, #020304 0%, #000 56%, #0d0b08 100%);
+  background-size: 42px 42px, 42px 42px, auto, auto, auto;
   place-items: center;
+}
+.avatar-viewer-stage::before {
+  position: absolute;
+  z-index: -1;
+  inset: 18px;
+  border: 1px solid rgba(230, 185, 87, .18);
+  box-shadow: inset 0 0 45px rgba(0, 0, 0, .72), 0 0 28px rgba(230, 185, 87, .05);
+  content: "";
+  pointer-events: none;
+}
+.avatar-viewer-stage::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0 4px, rgba(255, 255, 255, .014) 5px 6px);
+  content: "";
+  pointer-events: none;
+}
+.avatar-viewer-stage > * {
+  position: relative;
+  z-index: 1;
 }
 .avatar-viewer-photo {
   display: grid;
@@ -3540,7 +3568,7 @@ html[data-theme] .profile-edit-field input[readonly] {
   border: 3px solid rgba(242, 200, 93, .7);
   border-radius: 50%;
   color: var(--ink);
-  box-shadow: 0 0 0 12px rgba(242, 200, 93, .08), 0 24px 55px rgba(1, 8, 22, .35);
+  box-shadow: 0 0 0 12px rgba(230, 185, 87, .1), 0 0 30px rgba(230, 185, 87, .12), 0 24px 55px rgba(0, 0, 0, .8);
   font-size: clamp(40px, 9vw, 68px);
   font-weight: 800;
   letter-spacing: .04em;
@@ -3557,8 +3585,8 @@ html[data-theme] .profile-edit-field input[readonly] {
   max-height: min(62vh, 620px);
   border: 3px solid var(--gold-light);
   border-radius: 18px;
-  background: rgba(0, 0, 0, .32);
-  box-shadow: 0 0 0 12px rgba(242, 200, 93, .08), 0 24px 55px rgba(0, 0, 0, .58);
+  background: rgba(0, 0, 0, .52);
+  box-shadow: 0 0 0 12px rgba(230, 185, 87, .1), 0 0 30px rgba(230, 185, 87, .12), 0 24px 55px rgba(0, 0, 0, .82);
   object-fit: contain;
 }
 .avatar-viewer-footer {
@@ -3568,7 +3596,8 @@ html[data-theme] .profile-edit-field input[readonly] {
   gap: 7px;
   padding: 14px 20px 17px;
   color: rgba(247, 240, 221, .64);
-  border-top: 1px solid rgba(242, 200, 93, .2);
+  border-top: 1px solid rgba(230, 185, 87, .22);
+  background: rgba(0, 0, 0, .52);
   font-size: 9px;
 }
 .avatar-viewer-footer svg {
@@ -3578,8 +3607,8 @@ html[data-theme] .profile-edit-field input[readonly] {
 }
 html[data-theme] .avatar-viewer-modal {
   color: #f7f0dd;
-  border-color: rgba(230, 185, 87, .62);
-  background: linear-gradient(135deg, rgba(238, 188, 82, .13), rgba(43, 24, 15, .8) 28%, rgba(7, 7, 8, .94) 58%, rgba(49, 19, 24, .78));
+  border-color: rgba(230, 185, 87, .68);
+  background: linear-gradient(135deg, rgba(238, 188, 82, .1), rgba(18, 15, 8, .78) 28%, rgba(0, 0, 0, .98) 62%, rgba(5, 5, 6, .99));
 }
 html[data-theme] .avatar-viewer-header,
 html[data-theme] .avatar-viewer-footer {
