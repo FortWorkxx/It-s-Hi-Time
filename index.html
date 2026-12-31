@@ -282,14 +282,18 @@
       </div>
       <form class="profile-edit-form" id="profileEditForm">
         <div class="profile-edit-identity">
-          <span class="profile-edit-avatar avatar avatar-sage" data-profile-edit-avatar aria-hidden="true">AM</span>
-          <div><strong>Public profile</strong><small>Your name and bio appear on your profile and moments.</small></div>
+          <div class="profile-photo-control">
+            <span class="profile-edit-avatar avatar avatar-sage" data-profile-edit-avatar aria-hidden="true">AM</span>
+            <span class="profile-photo-badge" aria-hidden="true"><svg><use href="#icon-image"></use></svg></span>
+          </div>
+          <div class="profile-photo-copy"><strong>Profile picture</strong><small>Use a clear JPG, PNG, or WebP image.</small><div class="profile-photo-actions"><label class="outline-button profile-photo-button" for="profileAvatarInput"><svg><use href="#icon-image"></use></svg> Choose picture</label><button type="button" class="text-button profile-remove-photo" id="removeProfileAvatar" hidden>Remove</button></div></div>
+          <input id="profileAvatarInput" class="profile-avatar-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile picture" />
         </div>
         <label class="profile-edit-field"><span class="profile-edit-label"><strong>Display name</strong><small>Up to 80 characters</small></span><input id="profileDisplayName" name="displayName" type="text" maxlength="80" autocomplete="name" required /></label>
         <label class="profile-edit-field"><span class="profile-edit-label"><strong>Username</strong><small>Contact support to change it</small></span><input id="profileUsername" name="username" type="text" readonly aria-describedby="profileUsernameHelp" /><small class="profile-edit-help" id="profileUsernameHelp">Your username is your unique Hi Time address.</small></label>
         <label class="profile-edit-field"><span class="profile-edit-label"><strong>Bio</strong><small><span id="profileBioCount">0</span> / 280</small></span><textarea id="profileBio" name="bio" maxlength="280" rows="4" placeholder="Tell people a little about you…"></textarea></label>
         <label class="profile-edit-field"><span class="profile-edit-label"><strong>Profile visibility</strong><small>Who can view your profile</small></span><span class="profile-edit-select"><select id="profileVisibility" name="visibility"><option value="public">Public profile</option><option value="private">Private profile</option></select><svg><use href="#icon-chevron-down"></use></svg></span></label>
-        <p class="profile-edit-note"><svg><use href="#icon-lock"></use></svg><span>Only your display name, bio, and visibility will be changed.</span></p>
+        <p class="profile-edit-note"><svg><use href="#icon-lock"></use></svg><span>Your picture, display name, bio, and visibility are saved on this device.</span></p>
         <div class="profile-edit-actions"><button type="button" class="outline-button" data-close="profileEdit">Cancel</button><button type="submit" class="primary-button">Save changes <svg><use href="#icon-check"></use></svg></button></div>
       </form>
     </section>

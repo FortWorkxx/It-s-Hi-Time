@@ -5,11 +5,15 @@
   const views = $$('.view');
   const navItems = $$('.nav-item, .mobile-nav-item');
   const PROFILE_STORAGE_KEY = 'hi-time-profile-v1';
+  const MAX_PROFILE_IMAGE_BYTES = 3 * 1024 * 1024;
+  const PROFILE_IMAGE_PATTERN = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+  const supportedProfileImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
   const defaultProfile = {
     displayName: 'Amara Miles',
     username: 'amaramiles',
     bio: 'Collecting small joys and making space for better conversations. ✦',
     visibility: 'public',
+    avatarData: '',
     location: 'Lagos, Nigeria',
     joined: '2025'
   };
@@ -24,17 +28,22 @@
     try {
       const stored = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || 'null');
       if (!stored || typeof stored !== 'object') return { ...defaultProfile };
+      const avatarData = typeof stored.avatarData === 'string' && PROFILE_IMAGE_PATTERN.test(stored.avatarData)
+        ? stored.avatarData
+        : '';
       return {
         ...defaultProfile,
         displayName: String(stored.displayName || defaultProfile.displayName).trim().slice(0, 80) || defaultProfile.displayName,
         bio: String(stored.bio ?? defaultProfile.bio).trim().slice(0, 280),
-        visibility: stored.visibility === 'private' ? 'private' : 'public'
+        visibility: stored.visibility === 'private' ? 'private' : 'public',
+        avatarData
       };
     } catch (error) {
       return { ...defaultProfile };
     }
   };
   let profile = readStoredProfile();
+  let pendingProfileAvatar = profile.avatarData;
   let toastTimer;
   let feedIndex = 0;
   let createTimerId = null;
@@ -103,22 +112,34 @@
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
   };
 
+  const setProfileAvatarElement = (avatar, imageData, initials) => {
+    if (!avatar) return;
+    const hasPhoto = Boolean(imageData);
+    avatar.textContent = hasPhoto ? '' : initials;
+    avatar.classList.toggle('profile-photo-active', hasPhoto);
+    if (hasPhoto) avatar.style.backgroundImage = `url("${imageData}")`;
+    else avatar.style.removeProperty('background-image');
+  };
+
   const applyProfileToUI = () => {
     const initials = profileInitials(profile.displayName);
-    $$('[data-profile-avatar], [data-profile-edit-avatar]').forEach((avatar) => {
-      avatar.textContent = initials;
+    $$('[data-profile-avatar]').forEach((avatar) => {
+      setProfileAvatarElement(avatar, profile.avatarData, initials);
       if (avatar.hasAttribute('aria-label')) avatar.setAttribute('aria-label', `${profile.displayName} profile photo`);
     });
     $$('.profile-display-name').forEach((element) => { element.textContent = profile.displayName; });
     $$('.profile-username').forEach((element) => { element.textContent = `@${profile.username}`; });
     $$('[data-profile-bio]').forEach((element) => { element.textContent = profile.bio || 'No bio yet. Add a little about yourself.'; });
     $$('.profile-location-text').forEach((element) => { element.textContent = `${profile.location} · Joined ${profile.joined}`; });
-    const editAvatar = $('[data-profile-edit-avatar]');
-    if (editAvatar) editAvatar.textContent = initials;
   };
 
   const persistProfile = () => {
-    try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile)); } catch (error) { /* storage can be unavailable in private browsing */ }
+    try {
+      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+      return true;
+    } catch (error) {
+      return false;
+    }
   };
 
   applyProfileToUI();
@@ -394,19 +415,26 @@
     if (!$$('.modal-layer:not([hidden])').length) setBodyLock(false);
   };
 
+  const updateProfileEditPhotoControls = () => {
+    const avatar = $('[data-profile-edit-avatar]');
+    setProfileAvatarElement(avatar, pendingProfileAvatar, profileInitials(profile.displayName));
+    const removeButton = $('#removeProfileAvatar');
+    if (removeButton) removeButton.hidden = !pendingProfileAvatar;
+  };
+
   const syncProfileEditor = () => {
     const displayName = $('#profileDisplayName');
     const username = $('#profileUsername');
     const bio = $('#profileBio');
     const visibility = $('#profileVisibility');
+    pendingProfileAvatar = profile.avatarData || '';
     if (displayName) displayName.value = profile.displayName;
     if (username) username.value = `@${profile.username}`;
     if (bio) bio.value = profile.bio;
     if (visibility) visibility.value = profile.visibility;
     const count = $('#profileBioCount');
     if (count) count.textContent = String(profile.bio.length);
-    const avatar = $('[data-profile-edit-avatar]');
-    if (avatar) avatar.textContent = profileInitials(profile.displayName);
+    updateProfileEditPhotoControls();
   };
 
   const openProfileEditor = () => {
@@ -1055,11 +1083,44 @@
       $('#profileDisplayName')?.focus();
       return;
     }
-    profile = { ...profile, displayName, bio, visibility };
-    persistProfile();
+    profile = { ...profile, displayName, bio, visibility, avatarData: pendingProfileAvatar };
+    const persisted = persistProfile();
     applyProfileToUI();
     closeModal('profileEdit');
-    showToast('Profile updated on this device');
+    showToast(persisted ? 'Profile updated on this device' : 'Profile updated for this session — image storage is unavailable');
+  });
+
+  $('#profileAvatarInput')?.addEventListener('change', (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    event.target.value = '';
+    if (!supportedProfileImageTypes.has(file.type)) {
+      showToast('Choose a JPG, PNG, or WebP image');
+      return;
+    }
+    if (file.size > MAX_PROFILE_IMAGE_BYTES) {
+      showToast('Profile pictures must be 3 MB or smaller');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const imageData = String(reader.result || '');
+      if (!PROFILE_IMAGE_PATTERN.test(imageData)) {
+        showToast('That image could not be used as a profile picture');
+        return;
+      }
+      pendingProfileAvatar = imageData;
+      updateProfileEditPhotoControls();
+      showToast('Profile picture ready — save changes to apply it');
+    };
+    reader.onerror = () => showToast('That image could not be read');
+    reader.readAsDataURL(file);
+  });
+
+  $('#removeProfileAvatar')?.addEventListener('click', () => {
+    pendingProfileAvatar = '';
+    updateProfileEditPhotoControls();
+    showToast('Profile picture removed — save changes to apply it');
   });
   $$('.inbox-tab').forEach((tab) => tab.addEventListener('click', () => {
     $$('.inbox-tab').forEach((item) => item.classList.toggle('active', item === tab));
@@ -1344,8 +1405,9 @@
     if (media.type === 'image' && media.url) art = `<div class="video-art user-post-media"><img class="user-media" src="${escapeHtml(media.url)}" alt="${escapeHtml(caption)}" /><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>`;
     if (media.type === 'video' && media.url) art = `<div class="video-art user-post-media"><video class="user-media" src="${escapeHtml(media.url)}" autoplay muted loop playsinline></video><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>`;
     if (media.type === 'recording') art = '<div class="video-art user-post-media user-post-capture"><div class="user-post-orbit"></div><span class="user-post-wordmark">CAPTURED<br /><em>in the moment</em></span><span class="scene-location"><svg><use href="#icon-pin"></use></svg> Lagos, NG</span></div>';
-    article.innerHTML = `${art}<div class="video-vignette"></div><div class="video-topline"><span class="live-signal"><i></i> JUST NOW</span><button class="video-more" data-action="more" aria-label="More options"><svg><use href="#icon-more"></use></svg></button></div><div class="video-caption"><div class="creator-line"><button class="avatar avatar-sage avatar-small" data-action="author">${escapeHtml(profileInitials(profile.displayName))}</button><button class="creator-name" data-action="author">${escapeHtml(profile.displayName)}</button><button class="follow-link following" data-action="follow">Following</button></div><p>${escapeHtml(caption)}</p><div class="tag-line">${tags.split(' ').map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div><div class="audio-line"><svg><use href="#icon-music"></use></svg><span>${music ? `${escapeHtml(music.title)} · ${escapeHtml(music.artist)}` : `Original sound · ${escapeHtml(profile.displayName)}`}</span><span class="equalizer"><i></i><i></i><i></i></span></div></div><div class="video-actions"><button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>0</b></button><button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>0</b></button><button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button><button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button><button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button></div>`;
+    article.innerHTML = `${art}<div class="video-vignette"></div><div class="video-topline"><span class="live-signal"><i></i> JUST NOW</span><button class="video-more" data-action="more" aria-label="More options"><svg><use href="#icon-more"></use></svg></button></div><div class="video-caption"><div class="creator-line"><button class="avatar avatar-sage avatar-small" data-profile-avatar data-action="author" aria-label="Open ${escapeHtml(profile.displayName)} profile">${escapeHtml(profileInitials(profile.displayName))}</button><button class="creator-name" data-action="author">${escapeHtml(profile.displayName)}</button><button class="follow-link following" data-action="follow">Following</button></div><p>${escapeHtml(caption)}</p><div class="tag-line">${tags.split(' ').map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div><div class="audio-line"><svg><use href="#icon-music"></use></svg><span>${music ? `${escapeHtml(music.title)} · ${escapeHtml(music.artist)}` : `Original sound · ${escapeHtml(profile.displayName)}`}</span><span class="equalizer"><i></i><i></i><i></i></span></div></div><div class="video-actions"><button class="video-action like-button" data-action="like" aria-label="Like video"><span class="action-bubble"><svg><use href="#icon-heart"></use></svg></span><b>0</b></button><button class="video-action" data-action="comments" aria-label="Open comments"><span class="action-bubble"><svg><use href="#icon-comment"></use></svg></span><b>0</b></button><button class="video-action" data-action="save" aria-label="Save video"><span class="action-bubble"><svg><use href="#icon-bookmark"></use></svg></span><b>Save</b></button><button class="video-action" data-action="share" aria-label="Share video"><span class="action-bubble"><svg><use href="#icon-share"></use></svg></span><b>Share</b></button><button class="sound-disc" data-action="mute" aria-label="Mute video"><svg><use href="#icon-volume"></use></svg></button></div>`;
     stage.prepend(article);
+    applyProfileToUI();
     addPublishedMomentToProfile(media);
     postCount += 1;
     feedIndex = 0;
