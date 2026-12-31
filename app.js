@@ -2065,6 +2065,11 @@
       $('#discoverSearch')?.focus();
     }
     if (event.key === 'Escape') {
+      if ($('#avatarViewerModal') && !$('#avatarViewerModal').hidden) {
+        closeModal('avatarViewer');
+        event.preventDefault();
+        return;
+      }
       if (activeCommentTarget && $('#commentModal') && !$('#commentModal').hidden) {
         hideCommentActions();
         event.preventDefault();
