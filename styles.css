@@ -3482,7 +3482,7 @@ html[data-theme] .profile-edit-field input[readonly] {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(480px, calc(100% - 32px));
+  width: min(720px, calc(100% - 32px));
   overflow: hidden;
   color: var(--navy);
   border: 1px solid var(--outline-color);
@@ -3524,7 +3524,7 @@ html[data-theme] .profile-edit-field input[readonly] {
 .avatar-viewer-stage {
   display: grid;
   min-height: 355px;
-  padding: 36px 24px;
+  padding: 30px 24px;
   background:
     radial-gradient(circle at 50% 42%, rgba(242, 200, 93, .13), transparent 31%),
     linear-gradient(145deg, rgba(52, 124, 255, .13), transparent 62%);
@@ -3544,9 +3544,20 @@ html[data-theme] .profile-edit-field input[readonly] {
   letter-spacing: .04em;
   place-items: center;
 }
-.avatar-viewer-photo.profile-photo-active {
-  border-color: var(--gold-light);
+.avatar-viewer-photo[hidden],
+.avatar-viewer-image[hidden] {
+  display: none;
+}
+.avatar-viewer-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: min(62vh, 620px);
+  border: 3px solid var(--gold-light);
+  border-radius: 18px;
+  background: rgba(1, 8, 22, .2);
   box-shadow: 0 0 0 12px rgba(242, 200, 93, .08), 0 24px 55px rgba(1, 8, 22, .45);
+  object-fit: contain;
 }
 .avatar-viewer-footer {
   display: flex;
@@ -3594,5 +3605,10 @@ html[data-theme] .avatar-viewer-footer {
   }
   .avatar-viewer-photo {
     width: min(68vw, 260px);
+  }
+  .avatar-viewer-image {
+    max-width: 100%;
+    max-height: min(60dvh, 520px);
+    border-radius: 14px;
   }
 }

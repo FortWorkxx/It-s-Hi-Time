@@ -477,11 +477,19 @@
     const title = $('#avatarViewerTitle');
     const handle = $('#avatarViewerHandle');
     const photo = $('#avatarViewerPhoto');
+    const image = $('#avatarViewerImage');
     const note = $('#avatarViewerNote');
     if (!photo) return;
     photo.className = ['avatar-viewer-photo', ...details.colors].join(' ');
-    setProfileAvatarElement(photo, details.imageData, details.initials);
+    setProfileAvatarElement(photo, '', details.initials);
+    photo.hidden = Boolean(details.imageData);
     photo.setAttribute('aria-label', `${details.name} profile picture`);
+    if (image) {
+      image.hidden = !details.imageData;
+      image.alt = details.imageData ? `${details.name} profile picture` : '';
+      if (details.imageData) image.src = details.imageData;
+      else image.removeAttribute('src');
+    }
     if (title) title.textContent = details.name;
     if (handle) {
       handle.textContent = details.handle;
